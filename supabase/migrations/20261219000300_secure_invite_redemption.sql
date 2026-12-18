@@ -19,6 +19,8 @@ create table if not exists private.invite_redemption_attempts (
 create index if not exists invite_redemption_attempts_user_time_idx
   on private.invite_redemption_attempts(user_id, attempted_at desc);
 
+alter table private.invite_redemption_attempts enable row level security;
+
 revoke all on table private.invite_redemption_attempts from public, anon, authenticated, service_role;
 
 create or replace function private.is_adventure_member(p_adventure_id uuid)
