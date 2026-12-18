@@ -126,7 +126,10 @@ begin
       errcode = '55000',
       message = 'Published adventures are immutable; publish a new version.';
   end if;
-  return coalesce(new, old);
+  if tg_op = 'DELETE' then
+    return old;
+  end if;
+  return new;
 end;
 $$;
 
