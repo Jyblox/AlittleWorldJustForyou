@@ -9,3 +9,6 @@ verify_jwt = true
 
 [functions.revoke-invite]
 verify_jwt = true
+
+[functions.rotate-invite]
+verify_jwt = true
