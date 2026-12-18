@@ -121,6 +121,12 @@ Deno.serve(async (request: Request) => {
     return reply(404, { error: "The adventure could not be found." }, cors);
   }
 
+  await service.rpc("record_security_event", {
+    p_event_type: "invite_rotated",
+    p_actor_id: authData.user.id,
+    p_adventure_id: adventureId,
+  });
+
   return reply(200, {
     ok: true,
     inviteId: (data as Record<string, unknown>).invite_id,
