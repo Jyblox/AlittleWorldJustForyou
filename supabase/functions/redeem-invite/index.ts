@@ -3,7 +3,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 const encoder = new TextEncoder();
 const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
-function corsHeaders(origin: string | null): HeadersInit {
+function corsHeaders(origin: string | null): Record<string, string> {
   const configured = (Deno.env.get("ALLOWED_ORIGINS") ?? "")
     .split(",")
     .map((value) => value.trim())
@@ -20,7 +20,7 @@ function corsHeaders(origin: string | null): HeadersInit {
 function reply(
   status: number,
   body: Record<string, unknown>,
-  cors: HeadersInit,
+  cors: Record<string, string>,
 ): Response {
   return new Response(JSON.stringify(body), {
     status,
