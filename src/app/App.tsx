@@ -50,7 +50,8 @@ function titleFor(showWelcome: boolean, screen: Screen) {
   if (screen === 'create') return `Creator Studio · ${APP_NAME}`
   if (screen === 'code') return `Enter an invitation · ${APP_NAME}`
   if (screen === 'recipient-welcome') return `Your invitation · ${APP_NAME}`
-  return `${destinationById[screen].title} · ${APP_NAME}`
+  if (isDestination(screen)) return `${destinationById[screen].title} · ${APP_NAME}`
+  return APP_NAME
 }
 
 export function App() {
@@ -87,13 +88,15 @@ export function App() {
   }, [settings.soundEffects])
 
   useEffect(() => {
-    if (showWelcome || !isDestination(screen)) return
-    if (getState().progress.visited.includes(screen)) return
+    if (showWelcome) return
+    const destinationId = isDestination(screen) ? screen : null
+    if (!destinationId) return
+    if (getState().progress.visited.includes(destinationId)) return
     updateState((state) => ({
       ...state,
       progress: {
         ...state.progress,
-        visited: [...state.progress.visited, screen],
+        visited: [...state.progress.visited, destinationId],
       },
     }))
   }, [showWelcome, screen])
@@ -237,13 +240,13 @@ export function App() {
                 />
               ) : screen === 'settings' ? (
                 <SettingsPage onBack={goBack} />
-              ) : (
+              ) : isDestination(screen) ? (
                 <DestinationPage
                   destination={destinationById[screen]}
                   onBack={goBack}
                   onNavigate={(id: DestinationId) => navigate(id)}
                 />
-              )}
+              ) : null}
             </motion.div>
           )}
         </AnimatePresence>
