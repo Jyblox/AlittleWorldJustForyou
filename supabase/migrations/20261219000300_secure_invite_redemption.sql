@@ -196,3 +196,30 @@ $$;
 
 revoke all on function public.revoke_adventure_invite(uuid, uuid) from public, anon, authenticated;
 grant execute on function public.revoke_adventure_invite(uuid, uuid) to service_role;
+
+-- Revoked recipients must lose progress and surprise reads as well as adventure reads.
+drop policy if exists "members and owners read progress" on public.adventure_progress;
+create policy "active members and owners read progress"
+  on public.adventure_progress
+  for select
+  to authenticated
+  using (
+    (user_id = (select auth.uid()) and private.is_adventure_member(adventure_id))
+    or private.is_adventure_owner(adventure_id)
+  );
+
+drop policy if exists "unlocked recipients read final surprise" on public.adventure_surprises;
+create policy "active unlocked recipients read final surprise"
+  on public.adventure_surprises
+  for select
+  to authenticated
+  using (
+    private.is_adventure_member(adventure_id)
+    and exists (
+      select 1
+      from public.adventure_progress p
+      where p.adventure_id = adventure_surprises.adventure_id
+        and p.user_id = (select auth.uid())
+        and p.final_surprise_unlocked = true
+    )
+  );
