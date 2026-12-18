@@ -270,7 +270,22 @@ export function CreatorStudioPage({ onBack }: Props) {
 
             {step === 6 && (
               <div className="grid gap-4">
-                <p className="text-sm text-plum-soft">The final surprise opens after the adventure's quest conditions are completed. You can personalize its words and photograph here.</p>
+                <section className="grid gap-3 rounded-2xl bg-cream/70 p-4 ring-1 ring-rose-gold/15">
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-wider text-dusty-rose-ink">Adventure quests</p>
+                    <p className="mt-1 text-sm text-plum-soft">Personalize the objectives and rewards shown in your adventure plan.</p>
+                  </div>
+                  {draft.quests.map((quest, index) => (
+                    <div key={quest.id} className="grid gap-2 rounded-xl bg-white/55 p-3">
+                      <TextInput value={quest.title} onChange={(e) => update((d) => { const quests=[...d.quests]; quests[index]={...quest,title:e.target.value}; return {...d,quests}; })} placeholder="Quest title" />
+                      <TextArea rows={2} value={quest.description} onChange={(e) => update((d) => { const quests=[...d.quests]; quests[index]={...quest,description:e.target.value}; return {...d,quests}; })} placeholder="What should the recipient do?" />
+                      <TextInput value={quest.reward} onChange={(e) => update((d) => { const quests=[...d.quests]; quests[index]={...quest,reward:e.target.value}; return {...d,quests}; })} placeholder="Reward / what unlocks" />
+                      <button type="button" className="inline-flex min-h-9 items-center gap-2 self-start rounded-full px-3 text-xs text-plum-soft ring-1 ring-rose-gold/20" onClick={() => update((d) => ({ ...d, quests: d.quests.filter((item) => item.id !== quest.id) }))}><Trash2 size={13} />Remove quest</button>
+                    </div>
+                  ))}
+                  <button type="button" className="inline-flex min-h-10 items-center justify-center gap-2 rounded-full bg-blush-soft px-4 text-xs font-medium text-plum ring-1 ring-blush" onClick={() => update((d) => ({ ...d, quests: [...d.quests, { id: `quest-${Date.now()}`, title: 'A new little quest', description: 'Write an objective...', reward: 'A special reward', isDefault: false }] }))}><Plus size={14} />Add quest</button>
+                </section>
+                <p className="text-sm text-plum-soft">The final surprise opens after the adventure's unlock conditions are completed. You can personalize its words and photograph here.</p>
                 <Field label="Final title"><TextInput value={draft.finalSurprise.title} onChange={(e) => update((d) => ({ ...d, finalSurprise: { ...d.finalSurprise, title: e.target.value } }))} /></Field>
                 <Field label="Final message"><TextArea rows={3} value={draft.finalSurprise.message} onChange={(e) => update((d) => ({ ...d, finalSurprise: { ...d.finalSurprise, message: e.target.value } }))} /></Field>
                 <Field label="Dedication (blank line separates paragraphs)"><TextArea rows={4} value={draft.finalSurprise.dedicationLines.join('\n\n')} onChange={(e) => update((d) => ({ ...d, finalSurprise: { ...d.finalSurprise, dedicationLines: e.target.value.split(/\n\s*\n/).filter(Boolean) } }))} /></Field>
