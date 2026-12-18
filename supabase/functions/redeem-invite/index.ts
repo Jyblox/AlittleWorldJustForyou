@@ -159,6 +159,10 @@ Deno.serve(async (request: Request) => {
     return reply(500, { error: "The invitation service is temporarily unavailable." }, cors);
   }
   if (!data || typeof data !== "object") {
+    await service.rpc("record_security_event", {
+      p_event_type: "invite_redeem_failed",
+      p_actor_id: authData.user.id,
+    });
     // Intentionally identical for unknown, expired, revoked, and exhausted codes.
     return reply(400, { error: "We couldn't redeem that code. Check it and try again." }, cors);
   }
