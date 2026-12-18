@@ -121,11 +121,8 @@ Deno.serve(async (request: Request) => {
   const recipientContent = { ...source };
   delete recipientContent.finalSurprise;
 
-  const adventureId = crypto.randomUUID();
-  const publishedAt = new Date().toISOString();
   const safeMeta = {
     ...meta,
-    id: adventureId,
     status: "published",
     publishedAt: Date.now(),
     updatedAt: Date.now(),
@@ -154,8 +151,8 @@ Deno.serve(async (request: Request) => {
   // Plaintext code is returned once and is never stored or logged.
   return reply(201, {
     ok: true,
-    adventureId,
-    publishedAt,
+    adventureId: publication.adventure_id,
+    publishedAt: publication.published_at,
     invitationCode: code,
   }, cors);
 });
