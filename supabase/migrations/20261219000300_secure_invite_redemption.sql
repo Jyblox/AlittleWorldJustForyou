@@ -1,0 +1,198 @@
+-- Atomic invitation redemption, per-account throttling, and revocation of
+-- recipient access associated with a specific invitation.
+-- Apply after 20261219000200_harden_rls_and_immutable_publications.sql.
+
+alter table public.adventure_members
+  add column if not exists invite_code_id uuid
+    references public.adventure_invite_codes(id) on delete set null,
+  add column if not exists access_revoked_at timestamptz;
+
+create index if not exists adventure_members_invite_code_id_idx
+  on public.adventure_members(invite_code_id);
+
+create table if not exists private.invite_redemption_attempts (
+  id bigint generated always as identity primary key,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  attempted_at timestamptz not null default now()
+);
+
+create index if not exists invite_redemption_attempts_user_time_idx
+  on private.invite_redemption_attempts(user_id, attempted_at desc);
+
+revoke all on table private.invite_redemption_attempts from public, anon, authenticated, service_role;
+
+create or replace function private.is_adventure_member(p_adventure_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1
+    from public.adventure_members m
+    where m.adventure_id = p_adventure_id
+      and m.user_id = (select auth.uid())
+      and m.access_revoked_at is null
+  );
+$$;
+
+revoke all on function private.is_adventure_member(uuid) from public, anon;
+grant execute on function private.is_adventure_member(uuid) to authenticated;
+
+-- The Edge Function calls this only after validating the caller's JWT.
+create or replace function public.consume_invite_attempt(p_user_id uuid)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_attempts integer;
+begin
+  if p_user_id is null then
+    return false;
+  end if;
+
+  perform pg_advisory_xact_lock(hashtextextended(p_user_id::text, 0));
+
+  select count(*)::integer
+    into v_attempts
+    from private.invite_redemption_attempts
+   where user_id = p_user_id
+     and attempted_at > now() - interval '10 minutes';
+
+  if v_attempts >= 8 then
+    return false;
+  end if;
+
+  insert into private.invite_redemption_attempts(user_id)
+  values (p_user_id);
+
+  return true;
+end;
+$$;
+
+revoke all on function public.consume_invite_attempt(uuid) from public, anon, authenticated;
+grant execute on function public.consume_invite_attempt(uuid) to service_role;
+
+-- The row lock serializes concurrent attempts to redeem the same invitation.
+-- Existing active members can restore a session without consuming another use.
+create or replace function public.redeem_adventure_invite(
+  p_code_hash text,
+  p_user_id uuid
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_invite public.adventure_invite_codes%rowtype;
+  v_adventure public.adventures%rowtype;
+  v_member public.adventure_members%rowtype;
+begin
+  if p_user_id is null or p_code_hash !~ '^[a-f0-9]{64}$' then
+    return null;
+  end if;
+
+  select *
+    into v_invite
+    from public.adventure_invite_codes
+   where code_hash = p_code_hash
+   for update;
+
+  if not found
+     or v_invite.revoked_at is not null
+     or (v_invite.expires_at is not null and v_invite.expires_at <= now()) then
+    return null;
+  end if;
+
+  select *
+    into v_adventure
+    from public.adventures
+   where id = v_invite.adventure_id
+     and status = 'published';
+
+  if not found then
+    return null;
+  end if;
+
+  select *
+    into v_member
+    from public.adventure_members
+   where adventure_id = v_invite.adventure_id
+     and user_id = p_user_id;
+
+  if found then
+    if v_member.access_revoked_at is not null
+       or v_member.invite_code_id is distinct from v_invite.id then
+      return null;
+    end if;
+
+    return jsonb_build_object(
+      'adventure_id', v_adventure.id,
+      'title', v_adventure.title,
+      'content', v_adventure.content,
+      'code_prefix', v_invite.code_prefix
+    );
+  end if;
+
+  if v_invite.uses_count >= v_invite.max_uses then
+    return null;
+  end if;
+
+  insert into public.adventure_members(adventure_id, user_id, role, invite_code_id)
+  values (v_invite.adventure_id, p_user_id, 'recipient', v_invite.id);
+
+  update public.adventure_invite_codes
+     set uses_count = uses_count + 1
+   where id = v_invite.id;
+
+  return jsonb_build_object(
+    'adventure_id', v_adventure.id,
+    'title', v_adventure.title,
+    'content', v_adventure.content,
+    'code_prefix', v_invite.code_prefix
+  );
+end;
+$$;
+
+revoke all on function public.redeem_adventure_invite(text, uuid) from public, anon, authenticated;
+grant execute on function public.redeem_adventure_invite(text, uuid) to service_role;
+
+-- Revoking a code immediately revokes every membership created with that code.
+create or replace function public.revoke_adventure_invite(
+  p_invite_id uuid,
+  p_owner_id uuid
+)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_adventure_id uuid;
+begin
+  update public.adventure_invite_codes c
+     set revoked_at = coalesce(c.revoked_at, now())
+    from public.adventures a
+   where c.id = p_invite_id
+     and a.id = c.adventure_id
+     and a.created_by = p_owner_id
+  returning c.adventure_id into v_adventure_id;
+
+  if v_adventure_id is null then
+    return false;
+  end if;
+
+  update public.adventure_members
+     set access_revoked_at = coalesce(access_revoked_at, now())
+   where invite_code_id = p_invite_id;
+
+  return true;
+end;
+$$;
+
+revoke all on function public.revoke_adventure_invite(uuid, uuid) from public, anon, authenticated;
+grant execute on function public.revoke_adventure_invite(uuid, uuid) to service_role;
