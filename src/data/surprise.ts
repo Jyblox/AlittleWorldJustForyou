@@ -1,9 +1,11 @@
+import { getRuntimeAdventureContent } from '@/lib/adventure/runtime-content'
+
 /**
  * Every word and image in the Final Surprise room is editable here.
  * Unlock rules live separately in src/config/unlock.ts.
  */
 
-export const surpriseContent = {
+const defaultSurpriseContent = {
   locked: {
     eyebrow: 'a door still closed',
     title: 'Something sweet is waiting.',
@@ -65,3 +67,41 @@ export const surpriseContent = {
     button: 'Back to the world we made',
   },
 }
+
+
+const runtimeSurprise = getRuntimeAdventureContent()?.finalSurprise
+
+/** Creator preview uses the active adventure's protected surprise snapshot. */
+export const surpriseContent = runtimeSurprise
+  ? {
+      ...defaultSurpriseContent,
+      unlocked: {
+        ...defaultSurpriseContent.unlocked,
+        eyebrow: runtimeSurprise.eyebrow,
+        title: runtimeSurprise.title,
+        message: runtimeSurprise.message,
+        dedication: {
+          ...defaultSurpriseContent.unlocked.dedication,
+          lines: runtimeSurprise.dedicationLines,
+          signature: runtimeSurprise.signature,
+        },
+      },
+      photo: {
+        ...defaultSurpriseContent.photo,
+        src: runtimeSurprise.photoSrc ?? null,
+        caption: runtimeSurprise.photoCaption,
+      },
+      letter: {
+        ...defaultSurpriseContent.letter,
+        title: runtimeSurprise.letterTitle,
+        paragraphs: runtimeSurprise.letterParagraphs,
+        signature: runtimeSurprise.letterSignature,
+      },
+      ending: {
+        ...defaultSurpriseContent.ending,
+        title: runtimeSurprise.endingTitle,
+        lines: runtimeSurprise.endingLines,
+        keepsake: runtimeSurprise.keepsake,
+      },
+    }
+  : defaultSurpriseContent
