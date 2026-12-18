@@ -64,6 +64,34 @@ function createCode(): string {
   return `LOVE-${chars.slice(0, 4)}-${chars.slice(4, 8)}-${chars.slice(8, 12)}`;
 }
 
+async function readBodyLimited(request: Request, limit: number): Promise<string | null> {
+  const reader = request.body?.getReader();
+  if (!reader) return "";
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > limit) {
+        await reader.cancel();
+        return null;
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder().decode(bytes);
+}
+
 Deno.serve(async (request: Request) => {
   const origin = request.headers.get("Origin");
   const cors = corsHeaders(origin);
@@ -83,8 +111,11 @@ Deno.serve(async (request: Request) => {
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if (!url || !serviceKey) return reply(500, { error: "Publishing is not configured." }, cors);
 
-  const rawBody = await request.text();
-  if (rawBody.length > 1_000_000) return reply(413, { error: "Adventure content is too large." }, cors);
+  if (!(request.headers.get("Content-Type") ?? "").toLowerCase().startsWith("application/json")) {
+    return reply(415, { error: "Expected a JSON request." }, cors);
+  }
+  const rawBody = await readBodyLimited(request, 1_000_000);
+  if (rawBody === null) return reply(413, { error: "Adventure content is too large." }, cors);
 
   let payload: unknown;
   try {
