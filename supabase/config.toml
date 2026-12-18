@@ -1,3 +1,5 @@
+project_id = "alittleworldmadeforyou"
+
 # Supabase CLI project configuration.
 # Keep JWT verification enabled for all privileged Edge Functions.
 
