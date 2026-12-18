@@ -177,6 +177,12 @@ Deno.serve(async (request: Request) => {
   const recipientContent = { ...(content as Record<string, unknown>) };
   delete recipientContent.finalSurprise;
 
+  await service.rpc("record_security_event", {
+    p_event_type: "invite_redeem_succeeded",
+    p_actor_id: authData.user.id,
+    p_adventure_id: (data as Record<string, unknown>).adventure_id as string,
+  });
+
   return reply(200, {
     ok: true,
     adventure: {
