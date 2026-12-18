@@ -19,6 +19,34 @@ function reply(status: number, body: Record<string, unknown>, cors: HeadersInit)
   });
 }
 
+async function readBodyLimited(request: Request, limit: number): Promise<string | null> {
+  const reader = request.body?.getReader();
+  if (!reader) return "";
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > limit) {
+        await reader.cancel();
+        return null;
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder().decode(bytes);
+}
+
 Deno.serve(async (request: Request) => {
   const origin = request.headers.get("Origin");
   const cors = corsHeaders(origin);
@@ -50,8 +78,11 @@ Deno.serve(async (request: Request) => {
     return reply(401, { error: "Your session is invalid. Please sign in again." }, cors);
   }
 
-  const raw = await request.text();
-  if (raw.length > 2048) return reply(413, { error: "Request is too large." }, cors);
+  if (!(request.headers.get("Content-Type") ?? "").toLowerCase().startsWith("application/json")) {
+    return reply(415, { error: "Expected a JSON request." }, cors);
+  }
+  const raw = await readBodyLimited(request, 2048);
+  if (raw === null) return reply(413, { error: "Request is too large." }, cors);
   let body: unknown;
   try {
     body = JSON.parse(raw);
