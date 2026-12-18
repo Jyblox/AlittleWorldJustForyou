@@ -212,10 +212,7 @@ export function App() {
               ) : screen === 'create' ? (
                 <CreatorStudioPage onBack={() => navigate('gate')} />
               ) : screen === 'code' ? (
-                <CodeEntryPage
-                  onBack={() => navigate('gate')}
-                  onUnlocked={() => navigate('recipient-welcome')}
-                />
+                <CodeEntryPage onBack={() => navigate('gate')} />
               ) : screen === 'recipient-welcome' ? (
                 <RecipientWelcomePage
                   adventure={getActiveOrDefault()}
