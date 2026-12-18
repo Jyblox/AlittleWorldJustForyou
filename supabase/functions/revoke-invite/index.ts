@@ -108,5 +108,9 @@ Deno.serve(async (request: Request) => {
   if (error) return reply(500, { error: "The invitation could not be revoked." }, cors);
   if (data !== true) return reply(404, { error: "The invitation could not be found." }, cors);
 
+  await service.rpc("record_security_event", {
+    p_event_type: "invite_revoked",
+    p_actor_id: authData.user.id,
+  });
   return reply(200, { ok: true, revoked: true }, cors);
 });
