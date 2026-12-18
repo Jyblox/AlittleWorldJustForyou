@@ -179,6 +179,12 @@ Deno.serve(async (request: Request) => {
     return reply(500, { error: "The adventure could not be published. Your draft is unchanged." }, cors);
   }
 
+  await service.rpc("record_security_event", {
+    p_event_type: "adventure_published",
+    p_actor_id: user.id,
+    p_adventure_id: publication.adventure_id,
+  });
+
   // Plaintext code is returned once and is never stored or logged.
   return reply(201, {
     ok: true,
