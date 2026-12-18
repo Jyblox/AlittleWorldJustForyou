@@ -8,6 +8,7 @@ Apply these files in order in a disposable Supabase development project first:
 
 1. `migrations/20261219000100_initial_secure_adventures.sql`
 2. `migrations/20261219000200_harden_rls_and_immutable_publications.sql`
+3. `migrations/20261219000300_secure_invite_redemption.sql`
 
 Do not apply directly to production before running the RLS tests with separate creator, recipient, and unauthorized accounts.
 
@@ -20,6 +21,10 @@ Do not apply directly to production before running the RLS tests with separate c
 - `adventure_surprises`: separate protected content; recipient reads require a server-written unlocked progress row.
 - `private.is_adventure_owner(uuid)` and `private.is_adventure_member(uuid)`: non-exposed SECURITY DEFINER helpers prevent recursive RLS policy evaluation.
 - Published adventure rows cannot be updated or deleted in place. Publish changes as a new version.
+- Invitation redemption is serialized by a database row lock; per-account attempts are throttled in a private table.
+- Revoking an invitation revokes recipient membership created by that invitation.
+- Publishing the shared snapshot, separate final surprise, and hashed invitation occurs in one database transaction.
+- Edge Functions currently authored: `publish-adventure`, `redeem-invite`, and `revoke-invite`.
 
 ## Important implementation gaps
 
@@ -50,7 +55,7 @@ A modified client can forge any event that exists only inside a local Phaser/bro
 
 - Database migrations: authored, not applied to a live project.
 - Auth / client integration: not implemented.
-- Edge Functions: not implemented.
+- Edge Functions: publish, redeem, and revoke handlers authored; not deployed or integration-tested.
 - Storage: not implemented.
 - Security tests: not run.
 - Production readiness: **not established**.
