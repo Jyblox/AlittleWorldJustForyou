@@ -152,6 +152,7 @@ Deno.serve(async (request: Request) => {
   return reply(201, {
     ok: true,
     adventureId: publication.adventure_id,
+    inviteId: publication.invite_id,
     publishedAt: publication.published_at,
     invitationCode: code,
   }, cors);
