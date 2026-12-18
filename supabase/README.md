@@ -24,7 +24,9 @@ Do not apply directly to production before running the RLS tests with separate c
 - Invitation redemption is serialized by a database row lock; per-account attempts are throttled in a private table.
 - Revoking an invitation revokes recipient membership created by that invitation.
 - Publishing the shared snapshot, separate final surprise, and hashed invitation occurs in one database transaction.
-- Edge Functions currently authored: `publish-adventure`, `redeem-invite`, and `revoke-invite`.
+- Edge Functions currently authored: `publish-adventure`, `redeem-invite`, and `revoke-invite`; JWT verification is explicitly enabled in `config.toml`.
+- Redemption requires an authenticated Supabase user, rate-limits attempts per account, and returns generic invalid/expired/revoked responses.
+- Revocation invalidates recipient membership created by the revoked invitation.
 - Publishing separates the final surprise into its protected table and stores only a code hash. The publish transaction is atomic.
 - The current publish function rejects inline data-URL photos until the private Storage upload flow is implemented.
 
@@ -47,7 +49,7 @@ Still required before production:
 
 The browser app may contain only the Supabase project URL and public anon/publishable key. Never put the service-role key, database password, signing secret, or other administrative secret in a `VITE_*` variable, source code, GitHub, or an Android build.
 
-Configure privileged secrets only in Supabase Edge Function secrets. Use placeholders in `.env.example`; never commit real values.
+Configure privileged secrets only in Supabase Edge Function secrets. The functions require the platform-provided `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `SUPABASE_SERVICE_ROLE_KEY`, plus `ALLOWED_ORIGINS` containing the exact web and Capacitor origins separated by commas. Never put the service-role key in the app. Use placeholders in `.env.example`; never commit real values.
 
 ## Progression security limitation
 
