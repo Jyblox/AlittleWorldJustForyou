@@ -9,6 +9,7 @@ Apply these files in order in a disposable Supabase development project first:
 1. `migrations/20261219000100_initial_secure_adventures.sql`
 2. `migrations/20261219000200_harden_rls_and_immutable_publications.sql`
 3. `migrations/20261219000300_secure_invite_redemption.sql`
+4. `migrations/20261219000400_private_adventure_storage.sql`
 
 Do not apply directly to production before running the RLS tests with separate creator, recipient, and unauthorized accounts.
 
@@ -28,7 +29,8 @@ Do not apply directly to production before running the RLS tests with separate c
 - Redemption requires an authenticated Supabase user, rate-limits attempts per account, and returns generic invalid/expired/revoked responses.
 - Revocation invalidates recipient membership created by the revoked invitation.
 - Publishing separates the final surprise into its protected table and stores only a code hash. The publish transaction is atomic.
-- The current publish function rejects inline data-URL photos until the private Storage upload flow is implemented.
+- The private `adventure-private-assets` bucket and owner/active-recipient read policies are defined. Client-side direct writes are denied.
+- The current publish function rejects inline data-URL photos until the validating private Storage upload flow is implemented.
 
 ## Important implementation gaps
 
@@ -60,7 +62,7 @@ A modified client can forge any event that exists only inside a local Phaser/bro
 - Database migrations: authored, not applied to a live project.
 - Auth / client integration: not implemented.
 - Edge Functions: publish, redeem, and revoke handlers authored; not deployed or integration-tested.
-- Private Storage: not implemented; publish currently rejects inline uploaded images.
+- Private Storage: private bucket and read policies authored; upload/download Edge Functions not implemented. Publish currently rejects inline uploaded images.
 - Frontend integration: not implemented; existing UI still calls local-demo services.
 - Storage: not implemented.
 - Security tests: not run.
