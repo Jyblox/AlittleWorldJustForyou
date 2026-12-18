@@ -53,7 +53,6 @@ export function CreatorStudioPage({ onBack }: Props) {
   const [status, setStatus] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const publishedCode: string | null = null
-  const latest = null
 
   const canPublish = draft.people.recipientName.trim().length > 0 && draft.meta.title.trim().length > 0
 
