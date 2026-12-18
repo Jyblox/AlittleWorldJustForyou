@@ -1,0 +1,81 @@
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+function corsHeaders(origin: string | null): HeadersInit {
+  const allowed = (Deno.env.get("ALLOWED_ORIGINS") ?? "")
+    .split(",").map((value) => value.trim()).filter(Boolean);
+  if (!origin || !allowed.includes(origin)) return {};
+  return {
+    "Access-Control-Allow-Origin": origin,
+    "Access-Control-Allow-Headers": "authorization, apikey, content-type",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Vary": "Origin",
+  };
+}
+
+function reply(status: number, body: Record<string, unknown>, cors: HeadersInit): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { ...cors, "Content-Type": "application/json", "Cache-Control": "no-store" },
+  });
+}
+
+Deno.serve(async (request: Request) => {
+  const origin = request.headers.get("Origin");
+  const cors = corsHeaders(origin);
+  if (request.method === "OPTIONS") {
+    if (origin && !("Access-Control-Allow-Origin" in cors)) return new Response(null, { status: 403 });
+    return new Response(null, { status: 204, headers: cors });
+  }
+  if (request.method !== "POST") return reply(405, { error: "Method not allowed." }, cors);
+  if (origin && !("Access-Control-Allow-Origin" in cors)) {
+    return reply(403, { error: "Request origin is not allowed." }, {});
+  }
+
+  const authorization = request.headers.get("Authorization") ?? "";
+  const token = authorization.match(/^Bearer\s+(.+)$/i)?.[1];
+  if (!token) return reply(401, { error: "Sign in to manage invitations." }, cors);
+
+  const url = Deno.env.get("SUPABASE_URL");
+  const anonKey = Deno.env.get("SUPABASE_ANON_KEY") ?? Deno.env.get("SUPABASE_PUBLISHABLE_KEY");
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!url || !anonKey || !serviceKey) {
+    return reply(500, { error: "Invitation management is not configured." }, cors);
+  }
+
+  const auth = createClient(url, anonKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  const { data: authData, error: authError } = await auth.auth.getUser(token);
+  if (authError || !authData.user) {
+    return reply(401, { error: "Your session is invalid. Please sign in again." }, cors);
+  }
+
+  const raw = await request.text();
+  if (raw.length > 2048) return reply(413, { error: "Request is too large." }, cors);
+  let body: unknown;
+  try {
+    body = JSON.parse(raw);
+  } catch {
+    return reply(400, { error: "Invalid invitation request." }, cors);
+  }
+
+  const inviteId = typeof body === "object" && body !== null &&
+      "inviteId" in body && typeof body.inviteId === "string"
+    ? body.inviteId
+    : "";
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(inviteId)) {
+    return reply(400, { error: "Invalid invitation request." }, cors);
+  }
+
+  const service = createClient(url, serviceKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  const { data, error } = await service.rpc("revoke_adventure_invite", {
+    p_invite_id: inviteId,
+    p_owner_id: authData.user.id,
+  });
+  if (error) return reply(500, { error: "The invitation could not be revoked." }, cors);
+  if (data !== true) return reply(404, { error: "The invitation could not be found." }, cors);
+
+  return reply(200, { ok: true, revoked: true }, cors);
+});
