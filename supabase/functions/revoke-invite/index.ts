@@ -1,6 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-function corsHeaders(origin: string | null): HeadersInit {
+function corsHeaders(origin: string | null): Record<string, string> {
   const allowed = (Deno.env.get("ALLOWED_ORIGINS") ?? "")
     .split(",").map((value) => value.trim()).filter(Boolean);
   if (!origin || !allowed.includes(origin)) return {};
@@ -12,7 +12,7 @@ function corsHeaders(origin: string | null): HeadersInit {
   };
 }
 
-function reply(status: number, body: Record<string, unknown>, cors: HeadersInit): Response {
+function reply(status: number, body: Record<string, unknown>, cors: Record<string, string>): Response {
   return new Response(JSON.stringify(body), {
     status,
     headers: { ...cors, "Content-Type": "application/json", "Cache-Control": "no-store" },
