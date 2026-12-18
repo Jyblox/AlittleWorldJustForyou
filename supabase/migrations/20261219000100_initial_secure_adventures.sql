@@ -89,6 +89,7 @@ create policy "members read shared adventures"
       from public.adventure_members m
       where m.adventure_id = id
         and m.user_id = (select auth.uid())
+        and status = 'published'
     )
   );
 
