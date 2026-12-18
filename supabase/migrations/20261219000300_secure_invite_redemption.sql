@@ -294,3 +294,39 @@ revoke all on function public.publish_adventure(uuid, text, jsonb, jsonb, text, 
   from public, anon, authenticated;
 grant execute on function public.publish_adventure(uuid, text, jsonb, jsonb, text, text)
   to service_role;
+
+
+-- Published final-surprise material is immutable too. The owner must publish
+-- a new adventure version to change it.
+create or replace function private.prevent_published_surprise_mutation()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if exists (
+    select 1
+    from public.adventures a
+    where a.id = old.adventure_id
+      and a.status = 'published'
+  ) then
+    raise exception using
+      errcode = '55000',
+      message = 'Published surprise content is immutable; publish a new version.';
+  end if;
+
+  if tg_op = 'DELETE' then
+    return old;
+  end if;
+  return new;
+end;
+$$;
+
+revoke all on function private.prevent_published_surprise_mutation() from public, anon, authenticated;
+
+drop trigger if exists prevent_published_surprise_update on public.adventure_surprises;
+create trigger prevent_published_surprise_update
+  before update or delete on public.adventure_surprises
+  for each row
+  execute function private.prevent_published_surprise_mutation();
