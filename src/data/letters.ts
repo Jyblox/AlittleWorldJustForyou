@@ -1,3 +1,5 @@
+import { getRuntimeAdventureContent } from '@/lib/adventure/runtime-content'
+
 /**
  * Edit these letters freely — the components read only this file.
  * `unlocked` controls whether a letter can be opened on first visit.
@@ -28,7 +30,7 @@ export interface Letter {
   signature: string
 }
 
-export const letters: Letter[] = [
+export const defaultLetters: Letter[] = [
   {
     id: 'miss-me',
     category: 'Open When You Miss Me',
@@ -115,6 +117,26 @@ export const letters: Letter[] = [
     signature: 'still, and always, yours',
   },
 ]
+
+const runtimeLetters = getRuntimeAdventureContent()?.letters
+
+/** Use the active creator/recipient snapshot when the world is opened. */
+export const letters: Letter[] = Array.isArray(runtimeLetters)
+  ? runtimeLetters.map((item, index) => {
+      const base = defaultLetters.find((letter) => letter.id === item.id)
+        ?? defaultLetters[index % defaultLetters.length]
+      return {
+        ...base,
+        id: item.id,
+        title: item.title,
+        shortTitle: item.shortTitle,
+        preview: item.preview,
+        paragraphs: [...item.body],
+        closing: item.closing,
+        signature: item.signature,
+      }
+    })
+  : defaultLetters
 
 export const lettersById = Object.fromEntries(
   letters.map((letter) => [letter.id, letter]),
