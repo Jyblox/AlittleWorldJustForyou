@@ -139,8 +139,8 @@ Deno.serve(async (request: Request) => {
 
   // Defense in depth: even if a malformed publisher stored it in the shared
   // JSON document, never include final-surprise material in this response.
-  const { finalSurprise: _privateSurprise, ...recipientContent } =
-    content as Record<string, unknown>;
+  const recipientContent = { ...(content as Record<string, unknown>) };
+  delete recipientContent.finalSurprise;
 
   return reply(200, {
     ok: true,
