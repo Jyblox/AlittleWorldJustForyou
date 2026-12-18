@@ -140,10 +140,12 @@ export const defaultMemories: Memory[] = [
   },
 ]
 
-const runtimeMemories = getRuntimeAdventureContent()?.memories
+const runtimeContent = getRuntimeAdventureContent()
+const runtimeMemories = runtimeContent?.memories
+const runtimePhotos = (runtimeContent?.photos ?? []).filter((photo) => !photo.isDefault)
 
 /** Use the active creator/recipient snapshot when the world is opened. */
-export const memories: Memory[] = Array.isArray(runtimeMemories)
+const personalizedMemories: Memory[] = Array.isArray(runtimeMemories)
   ? runtimeMemories.map((item, index) => {
       const base = defaultMemories.find((memory) => memory.id === item.id)
         ?? defaultMemories[index % defaultMemories.length]
@@ -159,6 +161,20 @@ export const memories: Memory[] = Array.isArray(runtimeMemories)
       }
     })
   : defaultMemories
+
+/** Standalone creator photos are also visible in the recipient scrapbook. */
+const uploadedPhotoMemories: Memory[] = runtimePhotos.map((photo, index) => ({
+  ...defaultMemories[index % defaultMemories.length],
+  id: photo.id,
+  title: photo.title,
+  date: new Date().toISOString().slice(0, 10),
+  caption: photo.caption,
+  story: photo.caption,
+  image: photo.src,
+  imageAlt: photo.title,
+}))
+
+export const memories: Memory[] = [...personalizedMemories, ...uploadedPhotoMemories]
 
 export const memoriesById = Object.fromEntries(
   memories.map((memory) => [memory.id, memory]),
