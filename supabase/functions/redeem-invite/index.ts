@@ -143,6 +143,10 @@ Deno.serve(async (request: Request) => {
     return reply(500, { error: "The invitation service is temporarily unavailable." }, cors);
   }
   if (allowed !== true) {
+    await service.rpc("record_security_event", {
+      p_event_type: "invite_redeem_rate_limited",
+      p_actor_id: authData.user.id,
+    });
     return reply(429, { error: "Too many attempts. Please wait and try again." }, cors);
   }
 
