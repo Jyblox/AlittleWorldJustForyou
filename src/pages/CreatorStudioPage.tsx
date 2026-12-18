@@ -272,15 +272,63 @@ export function CreatorStudioPage({ onBack }: Props) {
             )}
 
             {step === 7 && (
-              <div className="grid gap-4 text-sm text-plum-soft">
-                <p>Your draft is saved locally. The live Phaser preview still needs to be connected to the creator's saved content, so it is deliberately disabled rather than showing a misleading preview.</p>
-                <div className="rounded-2xl bg-cream/70 p-4 ring-1 ring-rose-gold/15">
-                  <p><span className="font-medium text-plum">Title:</span> {draft.meta.title}</p>
-                  <p><span className="font-medium text-plum">For:</span> {draft.people.recipientName || '—'}</p>
-                  <p><span className="font-medium text-plum">From:</span> {draft.people.creatorName || '—'}</p>
-                  <p><span className="font-medium text-plum">Photos:</span> {draft.photos.length} · <span className="font-medium text-plum">Letters:</span> {draft.letters.length} · <span className="font-medium text-plum">Memories:</span> {draft.memories.length}</p>
+              <div className="grid gap-5">
+                <div className="rounded-[1.5rem] bg-[linear-gradient(145deg,var(--color-blush-soft),var(--color-cream))] p-5 text-center ring-1 ring-rose-gold/20">
+                  <p className="type-eyebrow text-dusty-rose-ink">your recipient's welcome</p>
+                  <h2 className="type-title mt-3 text-3xl text-plum">{draft.meta.title || 'A Little World Made for You'}</h2>
+                  <p className="mt-2 text-sm text-plum-soft">Welcome, {draft.people.recipientName || 'someone special'}!</p>
+                  <p className="mx-auto mt-3 max-w-lg text-sm leading-relaxed text-plum-soft">{draft.meta.welcomeMessage}</p>
+                  <p className="mt-4 text-xs text-plum-muted">A little world from {draft.people.creatorName || 'someone who cares'}</p>
                 </div>
-                <Button disabled icon={<Eye size={16} />}>Live game preview not connected</Button>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="rounded-2xl bg-cream/70 p-4 ring-1 ring-rose-gold/15">
+                    <p className="text-xs font-semibold uppercase tracking-wider text-dusty-rose-ink">Photo collection · {draft.photos.length}</p>
+                    <div className="mt-3 grid grid-cols-2 gap-2">
+                      {draft.photos.slice(0, 4).map((photo) => (
+                        <div key={photo.id} className="overflow-hidden rounded-xl bg-blush-soft">
+                          {photo.src ? <img src={photo.src} alt={photo.title} className="h-24 w-full object-cover" /> : <div className="flex h-24 items-center justify-center text-xs text-plum-muted">No photo yet</div>}
+                          <p className="truncate px-2 py-1.5 text-xs font-medium text-plum">{photo.title}</p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="rounded-2xl bg-cream/70 p-4 ring-1 ring-rose-gold/15">
+                    <p className="text-xs font-semibold uppercase tracking-wider text-dusty-rose-ink">Letters · {draft.letters.length}</p>
+                    <div className="mt-3 grid gap-2">
+                      {draft.letters.slice(0, 4).map((letter) => (
+                        <div key={letter.id} className="rounded-xl bg-white/55 p-3">
+                          <p className="text-sm font-medium text-plum">{letter.title}</p>
+                          <p className="mt-1 line-clamp-2 text-xs text-plum-soft">{letter.preview || letter.body[0] || 'A little note waiting to be written.'}</p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+                <div className="rounded-2xl bg-cream/70 p-4 ring-1 ring-rose-gold/15">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-dusty-rose-ink">Memory scrapbook · {draft.memories.length}</p>
+                  <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                    {draft.memories.slice(0, 4).map((memory) => (
+                      <div key={memory.id} className="flex gap-3">
+                        {memory.image ? <img src={memory.image} alt={memory.imageAlt} className="h-16 w-16 rounded-xl object-cover" /> : <div className="h-16 w-16 rounded-xl bg-blush-soft" />}
+                        <div className="min-w-0">
+                          <p className="text-sm font-medium text-plum">{memory.title}</p>
+                          <p className="text-xs text-plum-muted">{memory.date}</p>
+                          <p className="line-clamp-2 text-xs text-plum-soft">{memory.caption}</p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+                <div className="rounded-2xl bg-blush-soft p-4 ring-1 ring-blush">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-dusty-rose-ink">Final surprise · creator-only preview</p>
+                  <h3 className="type-heading mt-2 text-2xl text-plum">{draft.finalSurprise.title}</h3>
+                  <p className="mt-2 text-sm text-plum-soft">{draft.finalSurprise.message}</p>
+                  <p className="mt-2 text-xs text-plum-muted">This section stays hidden from recipients until the adventure unlocks it.</p>
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <p className="text-xs text-plum-muted">Preview updates as you edit. Your draft stays on this device until cloud sync is configured.</p>
+                  <Button variant="secondary" onClick={() => save('Preview is up to date. Draft saved on this device.')} icon={<Save size={15} />}>Save preview</Button>
+                </div>
               </div>
             )}
 
