@@ -243,6 +243,7 @@ as $$
 declare
   v_adventure_id uuid := gen_random_uuid();
   v_published_at timestamptz := now();
+  v_invite_id uuid;
   v_content jsonb;
 begin
   if p_owner_id is null
@@ -278,10 +279,12 @@ begin
   insert into public.adventure_invite_codes(
     adventure_id, code_hash, code_prefix, max_uses
   )
-  values (v_adventure_id, p_code_hash, p_code_prefix, 1);
+  values (v_adventure_id, p_code_hash, p_code_prefix, 1)
+  returning id into v_invite_id;
 
   return jsonb_build_object(
     'adventure_id', v_adventure_id,
+    'invite_id', v_invite_id,
     'published_at', v_published_at
   );
 end;
