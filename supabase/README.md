@@ -10,6 +10,7 @@ Apply these files in order in a disposable Supabase development project first:
 2. `migrations/20261219000200_harden_rls_and_immutable_publications.sql`
 3. `migrations/20261219000300_secure_invite_redemption.sql`
 4. `migrations/20261219000400_private_adventure_storage.sql`
+5. `migrations/20261219000500_security_audit_log.sql`
 
 Do not apply directly to production before running the RLS tests with separate creator, recipient, and unauthorized accounts.
 
