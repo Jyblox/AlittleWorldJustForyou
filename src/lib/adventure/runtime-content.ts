@@ -1,4 +1,11 @@
 export interface RuntimeAdventureContent {
+  finalSurprise?: {
+    eyebrow: string; title: string; message: string; dedicationLines: string[];
+    signature: string; photoSrc?: string; photoCaption: string; letterTitle: string;
+    letterParagraphs: string[]; letterSignature: string; endingTitle: string;
+    endingLines: string[]; keepsake: string;
+  }
+  photos?: Array<{ id: string; title: string; caption: string; src: string; isDefault?: boolean }>
   letters?: Array<{
     id: string; title: string; shortTitle: string; preview: string;
     body: string[]; closing: string; signature: string;
