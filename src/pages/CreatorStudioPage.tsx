@@ -6,11 +6,7 @@ import { Button } from '@/components/ui/Button'
 import { fadeUp, stagger } from '@/lib/motion'
 import { cn } from '@/lib/cn'
 import {
-  formatPublishedStatus,
   getDraft,
-  getLatestPublishedForDraft,
-  publishAdventure,
-  regenerateCodeForAdventure,
   resetDraft,
   saveDraft,
   type AdventureContent,
@@ -19,7 +15,6 @@ import { compressImageFile } from '@/game/personal'
 
 interface Props {
   onBack: () => void
-  onPreview: (draft: AdventureContent) => void
 }
 
 type Step = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8
@@ -51,14 +46,14 @@ function TextArea(props: React.TextareaHTMLAttributes<HTMLTextAreaElement>) {
   return <textarea {...props} className={cn('w-full rounded-xl bg-cream/90 px-3 py-2.5 text-sm text-plum ring-1 ring-rose-gold/25 placeholder:text-plum-muted focus:outline-none focus:ring-2 focus:ring-dusty-rose', props.className)} />
 }
 
-export function CreatorStudioPage({ onBack, onPreview }: Props) {
+export function CreatorStudioPage({ onBack }: Props) {
   const [draft, setDraft] = useState<AdventureContent>(() => getDraft())
   const [step, setStep] = useState<Step>(1)
   const [useDefaults, setUseDefaults] = useState<'all' | 'selected' | 'custom'>('all')
   const [status, setStatus] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [publishedCode, setPublishedCode] = useState<string | null>(null)
-  const latest = getLatestPublishedForDraft(draft)
+  const latest = null
 
   const canPublish = draft.people.recipientName.trim().length > 0 && draft.meta.title.trim().length > 0
 
@@ -85,20 +80,12 @@ export function CreatorStudioPage({ onBack, onPreview }: Props) {
   }
 
   async function handlePublish(regenerate = false) {
-    if (!canPublish) {
-      setStatus('Add a recipient name and adventure title before publishing.')
-      return
-    }
-    setBusy(true)
-    try {
-      const saved = saveDraft({ ...draft, meta: { ...draft.meta, updatedAt: Date.now() } })
-      const result = regenerate ? await regenerateCodeForAdventure(saved) : await publishAdventure(saved)
-      setDraft(result.adventure)
-      setPublishedCode(result.code)
-      setStatus(regenerate ? 'New invitation code created. The old code no longer works.' : 'Adventure published. Share this code with your special person.')
-    } finally {
-      setBusy(false)
-    }
+    saveDraft(draft)
+    setStatus(
+      regenerate
+        ? 'Invitation rotation is waiting for the secure Supabase connection. Your draft is saved; no code was changed.'
+        : 'Secure Supabase publishing is not connected yet. Your draft is saved locally; no invitation code has been generated.',
+    )
   }
 
   async function copyCode() {
@@ -131,7 +118,7 @@ export function CreatorStudioPage({ onBack, onPreview }: Props) {
             </button>
             <div className="flex items-center gap-2">
               <Button variant="secondary" size="sm" onClick={() => save()} icon={<Save size={15} />}>Save draft</Button>
-              <Button variant="ghost" size="sm" onClick={() => onPreview(saveDraft(draft))} icon={<Eye size={15} />}>Preview</Button>
+              <Button variant="ghost" size="sm" disabled icon={<Eye size={15} />}>Preview unavailable</Button>
             </div>
           </motion.div>
 
@@ -287,27 +274,27 @@ export function CreatorStudioPage({ onBack, onPreview }: Props) {
 
             {step === 7 && (
               <div className="grid gap-4 text-sm text-plum-soft">
-                <p>The preview uses the real game and real content. Save your draft, then preview it.</p>
+                <p>Your draft is saved locally. The live Phaser preview still needs to be connected to the creator's saved content, so it is deliberately disabled rather than showing a misleading preview.</p>
                 <div className="rounded-2xl bg-cream/70 p-4 ring-1 ring-rose-gold/15">
                   <p><span className="font-medium text-plum">Title:</span> {draft.meta.title}</p>
                   <p><span className="font-medium text-plum">For:</span> {draft.people.recipientName || '—'}</p>
                   <p><span className="font-medium text-plum">From:</span> {draft.people.creatorName || '—'}</p>
                   <p><span className="font-medium text-plum">Photos:</span> {draft.photos.length} · <span className="font-medium text-plum">Letters:</span> {draft.letters.length} · <span className="font-medium text-plum">Memories:</span> {draft.memories.length}</p>
                 </div>
-                <Button onClick={() => { save('Draft saved. Opening preview…'); onPreview(saveDraft(draft)); }} icon={<Eye size={16} />}>Preview this adventure</Button>
+                <Button disabled icon={<Eye size={16} />}>Live game preview not connected</Button>
               </div>
             )}
 
             {step === 8 && (
               <div className="grid gap-4">
                 <div className="rounded-2xl bg-cream/70 p-4 ring-1 ring-rose-gold/15 text-sm text-plum-soft">
-                  <p><span className="font-medium text-plum">Status:</span> {formatPublishedStatus(latest)}</p>
+                  <p><span className="font-medium text-plum">Status:</span> Supabase publishing not connected</p>
                   <p><span className="font-medium text-plum">Last saved:</span> {new Date(draft.meta.updatedAt).toLocaleString()}</p>
                   <p><span className="font-medium text-plum">Last published:</span> {draft.meta.publishedAt ? new Date(draft.meta.publishedAt).toLocaleString() : 'Not published yet'}</p>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  <Button onClick={() => void handlePublish(false)} disabled={busy || !canPublish} icon={<Sparkles size={16} />}>{busy ? 'Publishing…' : 'Publish adventure'}</Button>
-                  <Button variant="secondary" onClick={() => void handlePublish(true)} disabled={busy || !latest} icon={<RefreshCw size={16} />}>Generate replacement code</Button>
+                  <Button onClick={() => void handlePublish(false)} disabled icon={<Sparkles size={16} />}>Publish unavailable until backend setup</Button>
+                  <Button variant="secondary" onClick={() => void handlePublish(true)} disabled icon={<RefreshCw size={16} />}>Replacement code unavailable</Button>
                   <Button variant="ghost" onClick={() => { if (window.confirm('Reset the draft to the default adventure? This does not delete published records in this demo.')) { setDraft(resetDraft()); setStatus('Draft reset to defaults.'); } }}>Reset draft</Button>
                 </div>
                 {publishedCode && (
