@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { motion } from 'framer-motion'
-import { ArrowLeft, KeyRound, LoaderCircle, ShieldCheck, Sparkles } from 'lucide-react'
+import { ArrowLeft, KeyRound, ShieldCheck, LockKeyhole } from 'lucide-react'
 import { Container } from '@/components/ui/Container'
 import { Button } from '@/components/ui/Button'
 import { fadeUp, stagger } from '@/lib/motion'
-import { formatCode, redeemInviteCode } from '@/lib/adventure'
+import { formatCode } from '@/lib/adventure'
 
 interface Props {
   onBack: () => void
@@ -13,22 +13,10 @@ interface Props {
 
 export function CodeEntryPage({ onBack, onUnlocked }: Props) {
   const [code, setCode] = useState('')
-  const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  async function submit() {
-    setError(null)
-    setLoading(true)
-    try {
-      const result = await redeemInviteCode(code)
-      if (!result.ok) {
-        setError(result.message)
-        return
-      }
-      onUnlocked(result.session.recipientName)
-    } finally {
-      setLoading(false)
-    }
+  function submit() {
+    setError('Secure invitation redemption is not connected to the app yet. Your code has not been submitted.')
   }
 
   return (
@@ -70,16 +58,16 @@ export function CodeEntryPage({ onBack, onUnlocked }: Props) {
                 fullWidth
                 className="mt-4 justify-center"
                 onClick={submit}
-                disabled={loading || code.trim().length < 8}
-                icon={loading ? <LoaderCircle size={18} className="animate-spin" /> : <Sparkles size={18} />}
+                disabled
+                icon={<LockKeyhole size={18} />}
               >
-                {loading ? 'Unlocking…' : 'Unlock my adventure'}
+                Invitation service not connected
               </Button>
             </div>
 
             <p className="mt-6 flex items-center justify-center gap-2 text-[11px] text-plum-muted">
               <ShieldCheck size={13} aria-hidden="true" />
-              Codes are checked securely before anything personal is shown.
+              No code is submitted until secure server redemption is connected.
             </p>
           </motion.div>
         </motion.div>
