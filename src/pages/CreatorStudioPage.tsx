@@ -153,7 +153,7 @@ export function CreatorStudioPage({ onBack }: Props) {
             {step === 2 && (
               <div className="grid gap-3">
                 {([
-                  ['all', 'Use the complete default adventure', 'Everything is ready right now. You can publish as-is.'],
+                  ['all', 'Use the complete default adventure', 'Default content is ready; secure publishing will be enabled after backend integration.'],
                   ['selected', 'Customize selected sections', 'Keep defaults, then change only the photos, letters, or memories you want.'],
                   ['custom', 'Build a fully personalized adventure', 'Edit names, photos, letters, memories and the final surprise.'],
                 ] as const).map(([id, title, desc]) => (
@@ -171,7 +171,7 @@ export function CreatorStudioPage({ onBack }: Props) {
 
             {step === 3 && (
               <div className="grid gap-4">
-                <p className="text-sm text-plum-soft">Upload photographs, or keep the default illustrated memories. Uploaded images are stored locally in your draft and included in the published snapshot for this local demo.</p>
+                <p className="text-sm text-plum-soft">Upload photographs, or keep the default illustrated memories. Uploaded images are stored only in this device's draft for now. Cloud uploads will use the private Supabase Storage flow once it is connected.</p>
                 {draft.photos.map((photo, index) => (
                   <div key={photo.id} className="grid gap-3 rounded-2xl bg-cream/70 p-4 ring-1 ring-rose-gold/15 sm:grid-cols-[120px_1fr]">
                     <div className="overflow-hidden rounded-xl bg-blush-soft ring-1 ring-blush">
