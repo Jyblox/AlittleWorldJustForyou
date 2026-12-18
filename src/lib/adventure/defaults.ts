@@ -35,7 +35,7 @@ export function createDefaultAdventure(): AdventureContent {
       id: letter.id,
       title: letter.title,
       shortTitle: letter.shortTitle,
-      preview: letter.preview,
+      preview: letter.paragraphs[0] ?? '',
       body: [...letter.paragraphs],
       closing: letter.closing,
       signature: letter.signature,
