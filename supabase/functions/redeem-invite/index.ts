@@ -97,9 +97,7 @@ Deno.serve(async (request: Request) => {
     ? payload.code
     : "";
   const normalized = normalizeCode(code);
-  const pattern = new RegExp(
-    `^LOVE[${alphabet.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}]{12}$`,
-  );
+  const pattern = new RegExp(`^LOVE[${alphabet}]{12}$`);
   if (!pattern.test(normalized)) {
     return reply(400, { error: "We couldn't redeem that code. Check it and try again." }, cors);
   }
