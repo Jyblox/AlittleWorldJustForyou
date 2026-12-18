@@ -136,40 +136,19 @@ Deno.serve(async (request: Request) => {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 
-  const { error: adventureError } = await service.from("adventures").insert({
-    id: adventureId,
-    created_by: user.id,
-    title: meta.title.trim(),
-    content: safeContent,
-    status: "published",
-    published_at: publishedAt,
-  });
-  if (adventureError) {
-    return reply(500, { error: "The adventure could not be published. Your draft is unchanged." }, cors);
-  }
-
-  const { error: surpriseError } = await service.from("adventure_surprises").insert({
-    adventure_id: adventureId,
-    content: finalSurprise,
-  });
-  if (surpriseError) {
-    await service.from("adventures").delete().eq("id", adventureId);
-    return reply(500, { error: "The private surprise could not be saved. Nothing was published." }, cors);
-  }
-
   const code = createCode();
   const codeHash = await hashCode(code);
   const normalized = normalizeCode(code);
-  const { error: inviteError } = await service.from("adventure_invite_codes").insert({
-    adventure_id: adventureId,
-    code_hash: codeHash,
-    code_prefix: `LOVE…${normalized.slice(-4)}`,
-    max_uses: 1,
+  const { data: publication, error: publishError } = await service.rpc("publish_adventure", {
+    p_owner_id: user.id,
+    p_title: meta.title.trim(),
+    p_content: safeContent,
+    p_surprise: finalSurprise,
+    p_code_hash: codeHash,
+    p_code_prefix: `LOVE…${normalized.slice(-4)}`,
   });
-  if (inviteError) {
-    await service.from("adventure_surprises").delete().eq("adventure_id", adventureId);
-    await service.from("adventures").delete().eq("id", adventureId);
-    return reply(500, { error: "An invitation could not be created. Nothing was published." }, cors);
+  if (publishError || !publication) {
+    return reply(500, { error: "The adventure could not be published. Your draft is unchanged." }, cors);
   }
 
   // Plaintext code is returned once and is never stored or logged.
