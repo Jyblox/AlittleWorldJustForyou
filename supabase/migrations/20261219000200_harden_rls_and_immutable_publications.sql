@@ -103,10 +103,14 @@ create policy "unlocked recipients read final surprise"
     )
   );
 
--- Explicitly remove all direct client privileges for invitation hashes.
+-- Start from deny-by-default SQL privileges, then grant only operations
+-- that have a matching RLS policy. Edge Functions use the server role.
+revoke all on table public.adventures from anon, authenticated;
+revoke all on table public.adventure_members from anon, authenticated;
 revoke all on table public.adventure_invite_codes from anon, authenticated;
+revoke all on table public.adventure_progress from anon, authenticated;
+revoke all on table public.adventure_surprises from anon, authenticated;
 
--- RLS remains the authorization boundary for these tables.
 grant select, insert, update, delete on table public.adventures to authenticated;
 grant select on table public.adventure_members to authenticated;
 grant select on table public.adventure_progress to authenticated;
