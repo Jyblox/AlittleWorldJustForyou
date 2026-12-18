@@ -1,0 +1,11 @@
+# Supabase CLI project configuration.
+# Keep JWT verification enabled for all privileged Edge Functions.
+
+[functions.publish-adventure]
+verify_jwt = true
+
+[functions.redeem-invite]
+verify_jwt = true
+
+[functions.revoke-invite]
+verify_jwt = true
