@@ -8,10 +8,9 @@ import { formatCode } from '@/lib/adventure'
 
 interface Props {
   onBack: () => void
-  onUnlocked: (recipientName: string) => void
 }
 
-export function CodeEntryPage({ onBack, onUnlocked }: Props) {
+export function CodeEntryPage({ onBack }: Props) {
   const [code, setCode] = useState('')
   const [error, setError] = useState<string | null>(null)
 
