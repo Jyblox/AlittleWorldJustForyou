@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600">
+  <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#F7EAD9"/><stop offset="1" stop-color="#FFF8F1"/></linearGradient></defs>
+  <rect width="800" height="600" fill="url(#g)"/>
+  <rect x="90" y="80" width="250" height="190" rx="18" fill="#FFF8F1" opacity=".85"/>
+  <path d="M110 240l70-80 55 55 45-65 60 90Z" fill="#D9C9B8" opacity=".7"/>
+  <circle cx="620" cy="130" r="52" fill="#F8DCE8" opacity=".8"/>
+  <path d="M0 470h800v130H0Z" fill="#EAD9D1" opacity=".65"/>
+  <g fill="#493344" opacity=".78">
+    <circle cx="345" cy="300" r="30"/><circle cx="470" cy="285" r="30"/>
+    <path d="M345 330l-25 125h48l20-100Z"/><path d="M470 315l30 140h-48l-20-105Z"/>
+  </g>
+  <path d="M375 320q45-45 95-15" stroke="#C77D98" stroke-width="8" fill="none" stroke-linecap="round"/>
+  <text x="400" y="555" text-anchor="middle" font-family="Georgia,serif" font-size="26" fill="#8A5F4B" opacity=".7">dinner can wait</text>
+</svg>

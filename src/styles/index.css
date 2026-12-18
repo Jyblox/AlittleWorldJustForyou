@@ -1,0 +1,439 @@
+@import url("https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=DM+Sans:wght@400;500;600;700&family=Parisienne&display=swap");
+@import "tailwindcss";
+
+@theme {
+  /* ── Palette ─────────────────────────────────────────────── */
+  --color-blush: #f8dce8;
+  --color-rose: #e9a8bf;
+  --color-cream: #fff8f1;
+  --color-dusty-rose: #c77d98;
+  --color-rose-gold: #b88b76;
+  --color-plum: #493344;
+
+  /* Deeper variants used for text so small copy stays legible on cream/blush */
+  --color-dusty-rose-ink: #954a67;
+  --color-rose-gold-ink: #7f5746;
+
+  /* Supporting tints derived from the core palette */
+  --color-blush-soft: #fdf1f6;
+  --color-blush-deep: #f2c5d7;
+  --color-plum-soft: #6b5065;
+  --color-plum-muted: #806a7b;
+  --color-rose-gold-soft: #d9bdad;
+
+  /* Paper surface used by journals, envelopes and cards */
+  --color-paper: #fffdf9;
+
+  /* Modal veil stays dark even when the plum text token becomes light */
+  --color-veil: rgb(73 51 68 / 0.45);
+
+  /* ── Typography ──────────────────────────────────────────── */
+  --font-display: "Cormorant Garamond", "Iowan Old Style", "Palatino", Georgia, serif;
+  --font-body: "DM Sans", "Avenir Next", "Segoe UI", sans-serif;
+  --font-handwritten: "Parisienne", "Snell Roundhand", "Brush Script MT", cursive;
+
+  /* ── Shadows & radii ─────────────────────────────────────── */
+  --shadow-soft: 0 10px 40px -18px rgb(73 51 68 / 0.22);
+  --shadow-lifted: 0 24px 70px -26px rgb(73 51 68 / 0.32);
+  --shadow-glow: 0 0 0 1px rgb(255 248 241 / 0.6), 0 18px 50px -20px rgb(233 168 191 / 0.55);
+  --radius-card: 1.75rem;
+  --radius-ornate: 2.5rem;
+
+  /* ── Motion ──────────────────────────────────────────────── */
+  --ease-dream: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* ── Themes ────────────────────────────────────────────────────
+   Every theme only rewrites tokens, so all Tailwind utilities,
+   surfaces and pages follow the choice automatically.            */
+html[data-theme='midnight'] {
+  color-scheme: dark;
+  --color-blush: #3a2940;
+  --color-rose: #a86b8a;
+  --color-cream: #241a2c;
+  --color-dusty-rose: #d38eaa;
+  --color-rose-gold: #c39a7f;
+  --color-plum: #f4eaf2;
+  --color-dusty-rose-ink: #f0b9cf;
+  --color-rose-gold-ink: #e3c0a6;
+  --color-blush-soft: #2e2236;
+  --color-blush-deep: #553a55;
+  --color-plum-soft: #d9c6d6;
+  --color-plum-muted: #bda7bb;
+  --color-rose-gold-soft: #6d5568;
+  --color-paper: #2f2436;
+  --color-veil: rgb(8 5 12 / 0.78);
+  --shadow-soft: 0 10px 40px -18px rgb(0 0 0 / 0.6);
+  --shadow-lifted: 0 24px 70px -26px rgb(0 0 0 / 0.75);
+}
+
+html[data-theme='lavender'] {
+  --color-blush: #eee5fb;
+  --color-rose: #c3a8e0;
+  --color-cream: #faf7ff;
+  --color-dusty-rose: #a98ac7;
+  --color-rose-gold: #b6a0c9;
+  --color-plum: #3c3355;
+  --color-dusty-rose-ink: #7d5fa3;
+  --color-rose-gold-ink: #7a658f;
+  --color-blush-soft: #f7f2ff;
+  --color-blush-deep: #d9c8f0;
+  --color-plum-soft: #5d5277;
+  --color-plum-muted: #7c7194;
+  --color-rose-gold-soft: #cdbde0;
+  --color-paper: #fdfbff;
+  --color-veil: rgb(60 45 85 / 0.42);
+}
+
+html[data-theme='vintage'] {
+  --color-blush: #f0e2cb;
+  --color-rose: #d8b294;
+  --color-cream: #fbf4e6;
+  --color-dusty-rose: #b98a72;
+  --color-rose-gold: #a8885f;
+  --color-plum: #4a382c;
+  --color-dusty-rose-ink: #8a5f49;
+  --color-rose-gold-ink: #7a5f3e;
+  --color-blush-soft: #f8f0df;
+  --color-blush-deep: #e3cfae;
+  --color-plum-soft: #665043;
+  --color-plum-muted: #8b7563;
+  --color-rose-gold-soft: #d9c9b8;
+  --color-paper: #fdf8ec;
+  --color-veil: rgb(74 56 44 / 0.45);
+}
+
+@layer base {
+  :root {
+    color: var(--color-plum);
+    background-color: var(--color-cream);
+    font-family: var(--font-body);
+    line-height: 1.6;
+    font-synthesis: none;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    margin: 0;
+    min-width: 320px;
+    min-height: 100vh;
+    background:
+      radial-gradient(
+        ellipse 90% 55% at 8% -5%,
+        color-mix(in srgb, var(--color-blush) 75%, transparent) 0%,
+        transparent 65%
+      ),
+      radial-gradient(
+        ellipse 70% 55% at 100% 12%,
+        color-mix(in srgb, var(--color-cream) 95%, transparent) 0%,
+        transparent 60%
+      ),
+      radial-gradient(
+        ellipse 80% 60% at 50% 100%,
+        color-mix(in srgb, var(--color-blush) 55%, transparent) 0%,
+        transparent 70%
+      ),
+      var(--color-cream);
+    transition: background-color 0.6s var(--ease-dream), color 0.6s var(--ease-dream);
+  }
+
+  #root {
+    min-height: 100vh;
+  }
+
+  img,
+  svg {
+    display: block;
+  }
+
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  button {
+    font: inherit;
+    color: inherit;
+    background: none;
+    border: none;
+    padding: 0;
+    margin: 0;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  p {
+    margin: 0;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-dusty-rose-ink);
+    outline-offset: 3px;
+  }
+
+  ::selection {
+    background: var(--color-blush-deep);
+    color: var(--color-plum);
+  }
+}
+
+/* ── Typography scale ─────────────────────────────────────── */
+@utility type-display {
+  font-family: var(--font-display);
+  font-size: clamp(3rem, 8vw, 6rem);
+  font-weight: 500;
+  line-height: 0.98;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+@utility type-title {
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 4.5vw, 3.25rem);
+  font-weight: 500;
+  line-height: 1.05;
+  text-wrap: balance;
+}
+
+@utility type-heading {
+  font-family: var(--font-display);
+  font-size: clamp(1.4rem, 2.2vw, 1.8rem);
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+@utility type-eyebrow {
+  font-family: var(--font-body);
+  font-size: 0.7rem;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+
+@utility type-body {
+  font-family: var(--font-body);
+  font-size: clamp(0.95rem, 1.2vw, 1.05rem);
+  font-weight: 400;
+  line-height: 1.75;
+}
+
+@utility type-letter {
+  font-family: var(--font-handwritten);
+  font-size: clamp(1.6rem, 3vw, 2.2rem);
+  line-height: 1.35;
+  color: var(--color-rose-gold-ink);
+}
+
+@utility type-letter-body {
+  font-family: var(--font-display);
+  font-size: clamp(1.05rem, 1.7vw, 1.3rem);
+  line-height: 1.75;
+  color: var(--color-plum);
+}
+
+/* ── Surfaces & decorative effects ────────────────────────── */
+@utility surface-glass {
+  background: color-mix(in srgb, var(--color-cream) 74%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-cream) 70%, transparent);
+  box-shadow: var(--shadow-soft);
+  backdrop-filter: blur(16px);
+}
+
+@utility surface-blush {
+  background: linear-gradient(
+    150deg,
+    color-mix(in srgb, var(--color-cream) 95%, transparent) 0%,
+    color-mix(in srgb, var(--color-blush) 85%, transparent) 100%
+  );
+  border: 1px solid color-mix(in srgb, var(--color-cream) 80%, transparent);
+  box-shadow: var(--shadow-soft);
+}
+
+/* Warm journal paper with a barely-there fibre texture, drawn entirely in CSS. */
+@utility paper-surface {
+  background-color: var(--color-paper);
+  background-image:
+    radial-gradient(circle at 18% 12%, rgb(248 220 232 / 0.32) 0, transparent 38%),
+    radial-gradient(circle at 86% 82%, rgb(184 139 118 / 0.12) 0, transparent 34%),
+    repeating-linear-gradient(0deg, rgb(184 139 118 / 0.035) 0 1px, transparent 1px 5px);
+  border: 1px solid rgb(255 255 255 / 0.9);
+  box-shadow:
+    0 2px 0 rgb(199 125 152 / 0.14),
+    0 18px 46px -24px rgb(73 51 68 / 0.32);
+}
+
+@utility washi-tape {
+  background: linear-gradient(110deg, rgb(248 220 232 / 0.85), rgb(233 168 191 / 0.7), rgb(248 220 232 / 0.85));
+  border: 1px solid rgb(255 255 255 / 0.65);
+  box-shadow: 0 4px 14px -10px rgb(73 51 68 / 0.5);
+}
+
+@utility text-gradient {
+  background: linear-gradient(100deg, var(--color-plum) 0%, var(--color-dusty-rose-ink) 55%, var(--color-rose-gold-ink) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+@utility glow-dot {
+  box-shadow: 0 0 0 6px rgb(248 220 232 / 0.45), 0 0 18px 4px rgb(233 168 191 / 0.55);
+}
+
+/* ── Decorative animations ────────────────────────────────── */
+@keyframes ds-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(8px, -14px, 0) rotate(7deg);
+  }
+}
+
+@keyframes ds-petal-fall {
+  0% {
+    transform: translate3d(0, -8vh, 0) rotate(0deg);
+    opacity: 0;
+  }
+  10% {
+    opacity: 0.9;
+  }
+  90% {
+    opacity: 0.8;
+  }
+  100% {
+    transform: translate3d(9vw, 105vh, 0) rotate(320deg);
+    opacity: 0;
+  }
+}
+
+@keyframes ds-twinkle {
+  0%,
+  100% {
+    transform: scale(0.7);
+    opacity: 0.3;
+  }
+  50% {
+    transform: scale(1.15);
+    opacity: 1;
+  }
+}
+
+@keyframes ds-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.55;
+  }
+  50% {
+    transform: scale(1.12);
+    opacity: 0.9;
+  }
+}
+
+@keyframes ds-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+@keyframes ds-orbit {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@utility animate-float {
+  animation: ds-float 7s ease-in-out infinite;
+}
+
+@utility animate-petal-fall {
+  animation: ds-petal-fall var(--petal-duration, 18s) linear infinite;
+  animation-delay: var(--petal-delay, 0s);
+}
+
+@utility animate-twinkle {
+  animation: ds-twinkle 3.4s ease-in-out infinite;
+}
+
+@utility animate-breathe {
+  animation: ds-breathe 5s ease-in-out infinite;
+}
+
+@utility animate-shimmer {
+  animation: ds-shimmer 2.2s linear infinite;
+}
+
+@utility animate-orbit {
+  animation: ds-orbit 1.4s linear infinite;
+}
+
+/* Animation preference from Settings; Framer Motion is handled in App. */
+html[data-animation='gentle'] *,
+html[data-animation='gentle'] *::before,
+html[data-animation='gentle'] *::after {
+  animation-duration: 1.6s !important;
+  animation-iteration-count: 1 !important;
+}
+
+html[data-animation='off'] *,
+html[data-animation='off'] *::before,
+html[data-animation='off'] *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ── Playable world ───────────────────────────────────────────
+   The canvas owns all touch gestures; the page must never scroll
+   while the joystick or interact button is being used.            */
+.game-screen,
+.game-screen canvas {
+  touch-action: none;
+  overscroll-behavior: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.game-screen canvas {
+  display: block;
+}
+
+body:has(.game-screen) {
+  overflow: hidden;
+}

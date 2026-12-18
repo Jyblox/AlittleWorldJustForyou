@@ -1,0 +1,13 @@
+export type PortraitKind =
+  | 'gardener'
+  | 'witch'
+  | 'child'
+  | 'cat'
+  | 'friend'
+  | 'self'
+  | 'letter'
+  | 'memory'
+  | 'photo'
+  | 'gift'
+  | 'flower'
+  | 'note'
