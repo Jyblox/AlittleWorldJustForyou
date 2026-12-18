@@ -1,32 +1,56 @@
 # Supabase backend
 
-This directory contains the first database migration for the cloud-backed adventure system.
+This directory contains the initial database schema and a follow-up hardening migration. These files are source-controlled only; they have **not** been applied to a live Supabase project.
 
-## Apply the database foundation
+## Migration order
 
-1. Create a Supabase project (use a parent/guardian's help if the service's age or billing terms require it).
-2. Open the project's SQL Editor.
-3. Run the migration in `migrations/20261219000100_initial_secure_adventures.sql`.
-4. Keep the project's service-role key private. It must never be added to the app, a Vite `VITE_*` variable, GitHub, or a mobile build.
+Apply these files in order in a disposable Supabase development project first:
 
-## Security model
+1. `migrations/20261219000100_initial_secure_adventures.sql`
+2. `migrations/20261219000200_harden_rls_and_immutable_publications.sql`
 
-- `adventures`: owner-managed adventure metadata and recipient-readable published content.
-- `adventure_members`: membership created only by trusted server-side invitation redemption.
-- `adventure_invite_codes`: stores only a SHA-256 code hash; no client RLS policies are granted.
-- `adventure_progress`: server-written completion records; clients can read their own progress but cannot write completion flags.
-- `adventure_surprises`: separate protected content. Recipients can read it only after trusted progress logic marks the final surprise unlocked.
+Do not apply directly to production before running the RLS tests with separate creator, recipient, and unauthorized accounts.
 
-The frontend may use only the Supabase project URL and public anon/publishable key. Row Level Security remains mandatory. Sensitive publish, redeem, revoke, membership, and progress operations belong in Supabase Edge Functions using server-side secrets.
+## Current database foundation
 
-## Not implemented yet
+- `adventures`: owner-managed draft/published records; recipients can read only published adventures after membership is created by trusted backend code.
+- `adventure_members`: recipient membership; clients can read authorized membership rows but cannot insert, update, or delete memberships.
+- `adventure_invite_codes`: stores only a SHA-256 hash; all direct client SQL privileges are revoked.
+- `adventure_progress`: clients can read their own progress (or the owner can inspect progress for their own adventure); no client writes are granted.
+- `adventure_surprises`: separate protected content; recipient reads require a server-written unlocked progress row.
+- `private.is_adventure_owner(uuid)` and `private.is_adventure_member(uuid)`: non-exposed SECURITY DEFINER helpers prevent recursive RLS policy evaluation.
+- Published adventure rows cannot be updated or deleted in place. Publish changes as a new version.
 
-This migration is only the database foundation. The app is not connected to Supabase yet. The next implementation stages are:
+## Important implementation gaps
 
-1. Add the Supabase client using public environment variables.
-2. Add Edge Functions for publishing, redeeming, and revoking invitation codes.
-3. Move photos to a private Storage bucket and use scoped access.
-4. Adapt the existing creator/recipient services while preserving local drafts and offline play.
-5. Add server-validated activity completion and unlock checks.
+The SQL foundation is not a complete backend yet. The app is not connected to Supabase, and no live database has been configured.
 
-A client-side game event can be forged by a modified client. The backend can protect access and validate server-observable conditions, but cannot prove that a purely local interaction genuinely happened.
+Still required before production:
+
+1. Supabase Auth integration in the app.
+2. Edge Functions for publishing, invitation redemption, revocation, private asset upload/download, and trusted progression.
+3. Atomic, server-side invitation rate limiting and redemption.
+4. Private Storage bucket and object-level authorization.
+5. A versioned activity/objective model and progression validation.
+6. Adaptation of the existing creator and recipient services while preserving the Phaser game and local drafts.
+7. Automated RLS, Edge Function, storage, and client-bundle security tests.
+8. Dependency and secret scanning.
+
+## Environment variables
+
+The browser app may contain only the Supabase project URL and public anon/publishable key. Never put the service-role key, database password, signing secret, or other administrative secret in a `VITE_*` variable, source code, GitHub, or an Android build.
+
+Configure privileged secrets only in Supabase Edge Function secrets. Use placeholders in `.env.example`; never commit real values.
+
+## Progression security limitation
+
+A modified client can forge any event that exists only inside a local Phaser/browser session. The backend can enforce access, one-time rewards, objective prerequisites, and server-observable conditions, but it cannot prove a purely local interaction genuinely occurred without an authoritative server-side game simulation or another trusted proof mechanism.
+
+## Deployment status
+
+- Database migrations: authored, not applied to a live project.
+- Auth / client integration: not implemented.
+- Edge Functions: not implemented.
+- Storage: not implemented.
+- Security tests: not run.
+- Production readiness: **not established**.
