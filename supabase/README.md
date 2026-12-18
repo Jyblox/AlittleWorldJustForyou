@@ -64,7 +64,10 @@ A modified client can forge any event that exists only inside a local Phaser/bro
 - Auth / client integration: not implemented.
 - Edge Functions: publish, redeem, and revoke handlers authored; not deployed or integration-tested.
 - Private Storage: private bucket and read policies authored; upload/download Edge Functions not implemented. Publish currently rejects inline uploaded images.
-- Frontend integration: not implemented; existing UI still calls local-demo services.
+- Opening adventure gate: wired into the existing app.
+- Creator Studio: existing editor is reachable and saves drafts locally; secure publish and live Phaser preview remain disabled until their cloud adapters are connected.
+- Invitation entry: deliberately disabled in the UI until Auth and server redemption are connected.
+- Recipient cloud session and progression UI: not integrated.
 - Storage: not implemented.
 - Security tests: not run.
 - Production readiness: **not established**.
