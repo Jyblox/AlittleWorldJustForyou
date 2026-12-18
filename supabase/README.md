@@ -25,6 +25,8 @@ Do not apply directly to production before running the RLS tests with separate c
 - Revoking an invitation revokes recipient membership created by that invitation.
 - Publishing the shared snapshot, separate final surprise, and hashed invitation occurs in one database transaction.
 - Edge Functions currently authored: `publish-adventure`, `redeem-invite`, and `revoke-invite`.
+- Publishing separates the final surprise into its protected table and stores only a code hash. The publish transaction is atomic.
+- The current publish function rejects inline data-URL photos until the private Storage upload flow is implemented.
 
 ## Important implementation gaps
 
@@ -56,6 +58,8 @@ A modified client can forge any event that exists only inside a local Phaser/bro
 - Database migrations: authored, not applied to a live project.
 - Auth / client integration: not implemented.
 - Edge Functions: publish, redeem, and revoke handlers authored; not deployed or integration-tested.
+- Private Storage: not implemented; publish currently rejects inline uploaded images.
+- Frontend integration: not implemented; existing UI still calls local-demo services.
 - Storage: not implemented.
 - Security tests: not run.
 - Production readiness: **not established**.
