@@ -13,17 +13,22 @@ import { PromiseRoomPage } from '@/pages/PromiseRoomPage'
 import { SettingsPage } from '@/pages/SettingsPage'
 import { SurprisePage } from '@/pages/SurprisePage'
 import { WelcomePage } from '@/pages/WelcomePage'
+import { AdventureGatePage } from '@/pages/AdventureGatePage'
+import { CreatorStudioPage } from '@/pages/CreatorStudioPage'
+import { CodeEntryPage } from '@/pages/CodeEntryPage'
+import { RecipientWelcomePage } from '@/pages/RecipientWelcomePage'
 import { destinationById } from '@/data/destinations'
 import { useAdventureState } from '@/hooks/useAdventureState'
 import { setMusicEnabled, setSoundEffectsEnabled } from '@/lib/audio'
 import { pageTransition, welcomeTransition } from '@/lib/motion'
 import {
-  HOME_HASH,
   hashFor,
+  isDestination,
   routeFromHash,
   type DestinationId,
   type Screen,
 } from '@/lib/routes'
+import { getActiveOrDefault, startDefaultAdventure } from '@/lib/adventure'
 import {
   consolidateState,
   getState,
@@ -41,6 +46,10 @@ function titleFor(showWelcome: boolean, screen: Screen) {
   if (showWelcome) return `Welcome · ${APP_NAME}`
   if (screen === 'home') return `Play · ${APP_NAME}`
   if (screen === 'settings') return `Settings · ${APP_NAME}`
+  if (screen === 'gate') return `Choose an adventure · ${APP_NAME}`
+  if (screen === 'create') return `Creator Studio · ${APP_NAME}`
+  if (screen === 'code') return `Enter an invitation · ${APP_NAME}`
+  if (screen === 'recipient-welcome') return `Your invitation · ${APP_NAME}`
   return `${destinationById[screen].title} · ${APP_NAME}`
 }
 
@@ -78,7 +87,7 @@ export function App() {
   }, [settings.soundEffects])
 
   useEffect(() => {
-    if (showWelcome || screen === 'home' || screen === 'settings') return
+    if (showWelcome || !isDestination(screen)) return
     if (getState().progress.visited.includes(screen)) return
     updateState((state) => ({
       ...state,
@@ -112,9 +121,9 @@ export function App() {
 
   useEffect(() => {
     if (!showWelcome && !window.location.hash) {
-      window.history.replaceState({ awlmy: true, awlmyDepth: 0 }, '', HOME_HASH)
+      window.history.replaceState({ awlmy: true, awlmyDepth: 0 }, '', hashFor(screen))
     }
-  }, [showWelcome])
+  }, [showWelcome, screen])
 
   useEffect(() => {
     document.title = titleFor(showWelcome, screen)
@@ -149,8 +158,8 @@ export function App() {
     timers.current.push(
       window.setTimeout(() => {
         depth.current = 0
-        window.history.replaceState({ awlmy: true, awlmyDepth: 0 }, '', HOME_HASH)
-        setScreen('home')
+        window.history.replaceState({ awlmy: true, awlmyDepth: 0 }, '', hashFor('gate'))
+        setScreen('gate')
         setShowWelcome(false)
         timers.current.push(
           window.setTimeout(() => {
@@ -191,7 +200,28 @@ export function App() {
               exit="exit"
               className="flex flex-1 flex-col"
             >
-              {screen === 'home' ? (
+              {screen === 'gate' ? (
+                <AdventureGatePage
+                  onCreate={() => navigate('create')}
+                  onEnterCode={() => navigate('code')}
+                  onPlayDefault={() => {
+                    startDefaultAdventure()
+                    navigate('home')
+                  }}
+                />
+              ) : screen === 'create' ? (
+                <CreatorStudioPage onBack={() => navigate('gate')} />
+              ) : screen === 'code' ? (
+                <CodeEntryPage
+                  onBack={() => navigate('gate')}
+                  onUnlocked={() => navigate('recipient-welcome')}
+                />
+              ) : screen === 'recipient-welcome' ? (
+                <RecipientWelcomePage
+                  adventure={getActiveOrDefault()}
+                  onStart={() => navigate('home')}
+                />
+              ) : screen === 'home' ? (
                 <LazyGameHost onOpenCollection={() => navigate('memories')} />
               ) : screen === 'garden' ? (
                 <LoveGardenPage onBack={goBack} />
@@ -221,7 +251,7 @@ export function App() {
           )}
         </AnimatePresence>
 
-        {!showWelcome && screen !== 'home' && (
+        {!showWelcome && (isDestination(screen) || screen === 'settings') && (
           <BottomNavigation
             activeId={screen}
             onNavigate={(id: Screen) => navigate(id)}
