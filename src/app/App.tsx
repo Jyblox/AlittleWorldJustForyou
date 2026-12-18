@@ -210,6 +210,7 @@ export function App() {
                   onPlayDefault={() => {
                     startDefaultAdventure()
                     navigate('home')
+                    window.location.reload()
                   }}
                 />
               ) : screen === 'create' ? (
