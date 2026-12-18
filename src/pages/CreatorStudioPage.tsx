@@ -9,6 +9,7 @@ import {
   getDraft,
   resetDraft,
   saveDraft,
+  setActiveAdventure,
   type AdventureContent,
 } from '@/lib/adventure'
 import { compressImageFile } from '@/game/personal'
@@ -87,6 +88,13 @@ export function CreatorStudioPage({ onBack }: Props) {
     } finally {
       setBusy(false)
     }
+  }
+
+  function openPlayablePreview() {
+    saveDraft(draft)
+    setActiveAdventure(draft)
+    window.location.hash = '#/home'
+    window.location.reload()
   }
 
   async function handlePublish(regenerate = false) {
@@ -338,7 +346,10 @@ export function CreatorStudioPage({ onBack }: Props) {
                 </div>
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <p className="text-xs text-plum-muted">Preview updates as you edit. Changes auto-save on this device; cloud sync is a separate setup step.</p>
-                  <Button variant="secondary" onClick={() => save('Preview is up to date. Draft saved on this device.')} icon={<Save size={15} />}>Save preview</Button>
+                  <div className="flex flex-wrap gap-2">
+                    <Button variant="secondary" onClick={() => save('Preview is up to date. Draft saved on this device.')} icon={<Save size={15} />}>Save preview</Button>
+                    <Button onClick={openPlayablePreview} icon={<Eye size={15} />}>Open playable world preview</Button>
+                  </div>
                 </div>
               </div>
             )}
