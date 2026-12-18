@@ -330,3 +330,64 @@ create trigger prevent_published_surprise_update
   before update or delete on public.adventure_surprises
   for each row
   execute function private.prevent_published_surprise_mutation();
+
+
+-- Rotate an invitation for an existing published adventure. All prior code
+-- sessions are revoked in the same transaction before the replacement is made.
+create or replace function public.rotate_adventure_invite(
+  p_adventure_id uuid,
+  p_owner_id uuid,
+  p_code_hash text,
+  p_code_prefix text
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_invite_id uuid;
+begin
+  if p_adventure_id is null
+     or p_owner_id is null
+     or p_code_hash !~ '^[a-f0-9]{64}$'
+     or p_code_prefix is null
+     or char_length(p_code_prefix) > 32 then
+    raise exception using errcode = '22023', message = 'Invalid invitation rotation request.';
+  end if;
+
+  perform 1
+    from public.adventures a
+   where a.id = p_adventure_id
+     and a.created_by = p_owner_id
+     and a.status = 'published'
+   for update;
+
+  if not found then
+    return null;
+  end if;
+
+  update public.adventure_invite_codes
+     set revoked_at = coalesce(revoked_at, now())
+   where adventure_id = p_adventure_id
+     and revoked_at is null;
+
+  update public.adventure_members
+     set access_revoked_at = coalesce(access_revoked_at, now())
+   where adventure_id = p_adventure_id
+     and access_revoked_at is null;
+
+  insert into public.adventure_invite_codes(
+    adventure_id, code_hash, code_prefix, max_uses
+  )
+  values (p_adventure_id, p_code_hash, p_code_prefix, 1)
+  returning id into v_invite_id;
+
+  return jsonb_build_object('invite_id', v_invite_id);
+end;
+$$;
+
+revoke all on function public.rotate_adventure_invite(uuid, uuid, text, text)
+  from public, anon, authenticated;
+grant execute on function public.rotate_adventure_invite(uuid, uuid, text, text)
+  to service_role;
