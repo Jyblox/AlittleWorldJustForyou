@@ -1,4 +1,4 @@
-import { useMemo, useState, type ChangeEvent } from 'react'
+import { useEffect, useMemo, useState, type ChangeEvent } from 'react'
 import { motion } from 'framer-motion'
 import { ArrowLeft, Check, Copy, Eye, ImagePlus, LetterText, Plus, RefreshCw, Save, Sparkles, Trash2, Upload } from 'lucide-react'
 import { Container } from '@/components/ui/Container'
@@ -55,6 +55,17 @@ export function CreatorStudioPage({ onBack }: Props) {
   const publishedCode: string | null = null
 
   const canPublish = draft.people.recipientName.trim().length > 0 && draft.meta.title.trim().length > 0
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      try {
+        saveDraft(draft)
+      } catch {
+        setStatus('This draft is too large for this device storage. Remove a few large photos and save again.')
+      }
+    }, 650)
+    return () => window.clearTimeout(timer)
+  }, [draft])
 
   function update(mutator: (d: AdventureContent) => AdventureContent) {
     setDraft((d) => mutator(d))
@@ -124,7 +135,7 @@ export function CreatorStudioPage({ onBack }: Props) {
           <motion.header variants={fadeUp} className="mt-8 text-center">
             <p className="type-eyebrow text-dusty-rose-ink">creator mode</p>
             <h1 className="type-title mt-3 text-[clamp(2rem,6vw,3.4rem)] text-plum">Make a little world for someone special</h1>
-            <p className="type-body mx-auto mt-4 max-w-2xl text-plum-soft">Use the beautiful default adventure, personalize a few moments, or make it fully yours. Nothing is required except a name and a title.</p>
+            <p className="type-body mx-auto mt-4 max-w-2xl text-plum-soft">Use the beautiful default adventure, personalize a few moments, or make it fully yours. Your changes save automatically on this device.</p>
           </motion.header>
 
           <motion.div variants={fadeUp} className="mt-6 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
@@ -326,7 +337,7 @@ export function CreatorStudioPage({ onBack }: Props) {
                   <p className="mt-2 text-xs text-plum-muted">This section stays hidden from recipients until the adventure unlocks it.</p>
                 </div>
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <p className="text-xs text-plum-muted">Preview updates as you edit. Your draft stays on this device until cloud sync is configured.</p>
+                  <p className="text-xs text-plum-muted">Preview updates as you edit. Changes auto-save on this device; cloud sync is a separate setup step.</p>
                   <Button variant="secondary" onClick={() => save('Preview is up to date. Draft saved on this device.')} icon={<Save size={15} />}>Save preview</Button>
                 </div>
               </div>
