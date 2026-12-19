@@ -87,19 +87,45 @@ export function resetDraft() {
   return resetCreatorDraft()
 }
 
+async function prepareAdventureAssets(content: AdventureContent): Promise<AdventureContent> {
+  const prepared = JSON.parse(JSON.stringify(content)) as AdventureContent
+  const upload = async (dataUrl: string) => uploadAdventureImage(dataUrl)
+  for (const photo of prepared.photos) {
+    if (photo.src.startsWith('data:image/')) {
+      const saved = await upload(photo.src)
+      photo.src = saved.signedUrl
+      photo.storagePath = saved.storagePath
+    }
+  }
+  for (const memory of prepared.memories) {
+    if (memory.image?.startsWith('data:image/')) {
+      const saved = await upload(memory.image)
+      memory.image = saved.signedUrl
+      memory.storagePath = saved.storagePath
+    }
+  }
+  if (prepared.finalSurprise.photoSrc?.startsWith('data:image/')) {
+    const saved = await upload(prepared.finalSurprise.photoSrc)
+    prepared.finalSurprise.photoSrc = saved.signedUrl
+    prepared.finalSurprise.photoStoragePath = saved.storagePath
+  }
+  return prepared
+}
+
 export async function publishAdventure(content: AdventureContent): Promise<PublishResult> {
   if (isSupabaseConfigured()) {
+    const readyContent = await prepareAdventureAssets(content)
     const result = await callCloudFunction<{
       ok: boolean
       adventureId: string
       publishedAt: number | string
       invitationCode: string
-    }>('publish-adventure', { adventure: content })
+    }>('publish-adventure', { adventure: readyContent })
     const code = formatCode(result.invitationCode)
     const now = typeof result.publishedAt === 'number' ? result.publishedAt : (Date.parse(result.publishedAt) || Date.now())
     const adventure: AdventureContent = {
-      ...cloneAdventure(content),
-      meta: { ...content.meta, id: result.adventureId, status: 'published', updatedAt: now, publishedAt: now },
+      ...cloneAdventure(readyContent),
+      meta: { ...readyContent.meta, id: result.adventureId, status: 'published', updatedAt: now, publishedAt: now },
     }
     const hash = await hashInviteCode(code)
     const record: PublishedAdventureRecord = {
