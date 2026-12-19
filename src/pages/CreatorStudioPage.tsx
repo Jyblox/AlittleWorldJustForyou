@@ -11,6 +11,7 @@ import {
   saveDraft,
   setActiveAdventure,
   publishAdventure,
+  uploadAdventureImage,
   regenerateCodeForAdventure,
   type AdventureContent,
 } from '@/lib/adventure'
@@ -92,7 +93,7 @@ export function CreatorStudioPage({ onBack }: Props) {
     }
   }
 
-  async function handleImage(file: File | undefined, onData: (dataUrl: string) => void) {
+  async function handleImage(file: File | undefined, onData: (photo: { src: string; storagePath?: string }) => void) {
     if (!file) return
     if (!file.type.startsWith('image/')) {
       setStatus('Please choose an image file.')
@@ -105,8 +106,14 @@ export function CreatorStudioPage({ onBack }: Props) {
     setBusy(true)
     try {
       const dataUrl = await compressImageFile(file, 480)
-      onData(dataUrl)
-      setStatus('Photo added to your draft. It will save automatically on this device.')
+      if (isSupabaseConfigured()) {
+        const uploaded = await uploadAdventureImage(dataUrl)
+        onData({ src: uploaded.signedUrl, storagePath: uploaded.storagePath })
+        setStatus('Photo saved to your private cloud storage and added to the draft.')
+      } else {
+        onData({ src: dataUrl })
+        setStatus('Photo added to your draft. It will save on this device until cloud storage is configured.')
+      }
     } catch (error) {
       setStatus(error instanceof Error ? error.message : 'The photo could not be added. Please try another image.')
     } finally {
@@ -238,7 +245,7 @@ export function CreatorStudioPage({ onBack }: Props) {
                       <div className="flex flex-wrap gap-2">
                         <label className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-full bg-blush-soft px-4 text-xs font-medium text-plum ring-1 ring-blush">
                           <Upload size={14} /> {busy ? 'Loading…' : 'Upload / replace'}
-                          <input type="file" accept="image/*" className="sr-only" onClick={preparePhotoPicker} onChange={(e: ChangeEvent<HTMLInputElement>) => { const input = e.currentTarget; const file = input.files?.[0]; input.value = ''; void handleImage(file, (dataUrl) => update((d) => { const photos=[...d.photos]; const current = photos.findIndex((item) => item.id === photo.id); if (current < 0) return d; photos[current]={...photos[current],src:dataUrl,isDefault:false}; return {...d,photos}; })); }} />
+                          <input type="file" accept="image/*" className="sr-only" onClick={preparePhotoPicker} onChange={(e: ChangeEvent<HTMLInputElement>) => { const input = e.currentTarget; const file = input.files?.[0]; input.value = ''; void handleImage(file, (dataUrl) => update((d) => { const photos=[...d.photos]; const current = photos.findIndex((item) => item.id === photo.id); if (current < 0) return d; photos[current]={...photos[current],src:dataUrl.src,storagePath:dataUrl.storagePath,isDefault:false}; return {...d,photos}; })); }} />
                         </label>
                         <button type="button" className="inline-flex min-h-10 items-center gap-2 rounded-full px-4 text-xs font-medium text-plum-soft ring-1 ring-rose-gold/20" onClick={() => update((d) => ({ ...d, photos: d.photos.filter((p) => p.id !== photo.id) }))}><Trash2 size={14} />Remove</button>
                       </div>
@@ -293,7 +300,7 @@ export function CreatorStudioPage({ onBack }: Props) {
                       <div className="flex flex-wrap items-center gap-2">
                         <label className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-full bg-blush-soft px-4 text-xs font-medium text-plum ring-1 ring-blush">
                           <Upload size={14} /> {memory.image ? 'Replace photo' : 'Upload photo'}
-                          <input type="file" accept="image/*" className="sr-only" onClick={preparePhotoPicker} onChange={(e: ChangeEvent<HTMLInputElement>) => { const input = e.currentTarget; const file = input.files?.[0]; input.value = ''; void handleImage(file, (dataUrl) => update((d) => { const memories=[...d.memories]; const current = memories.findIndex((item) => item.id === memory.id); if (current < 0) return d; memories[current]={...memories[current],image:dataUrl,imageAlt:memories[current].title,isDefault:false}; return {...d,memories}; })); }} />
+                          <input type="file" accept="image/*" className="sr-only" onClick={preparePhotoPicker} onChange={(e: ChangeEvent<HTMLInputElement>) => { const input = e.currentTarget; const file = input.files?.[0]; input.value = ''; void handleImage(file, (dataUrl) => update((d) => { const memories=[...d.memories]; const current = memories.findIndex((item) => item.id === memory.id); if (current < 0) return d; memories[current]={...memories[current],image:dataUrl.src,storagePath:dataUrl.storagePath,imageAlt:memories[current].title,isDefault:false}; return {...d,memories}; })); }} />
                         </label>
                         <button type="button" className="inline-flex min-h-10 items-center gap-2 rounded-full px-4 text-xs font-medium text-plum-soft ring-1 ring-rose-gold/20" onClick={() => update((d) => ({ ...d, memories: d.memories.filter((m) => m.id !== memory.id) }))}><Trash2 size={14} />Remove</button>
                       </div>
@@ -330,7 +337,7 @@ export function CreatorStudioPage({ onBack }: Props) {
                   <p className="text-xs font-medium text-plum-soft">Final photograph (optional)</p>
                   {draft.finalSurprise.photoSrc ? <img src={draft.finalSurprise.photoSrc} alt={draft.finalSurprise.photoCaption} className="max-h-56 w-full rounded-xl object-cover" /> : <div className="flex h-40 items-center justify-center rounded-xl bg-blush-soft text-plum-muted"><ImagePlus size={28} /></div>}
                   <div className="flex flex-wrap gap-2">
-                    <label className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-full bg-blush-soft px-4 text-xs font-medium text-plum ring-1 ring-blush"><Upload size={14} />Upload final photo<input type="file" accept="image/*" className="sr-only" onClick={preparePhotoPicker} onChange={(e: ChangeEvent<HTMLInputElement>) => { const input = e.currentTarget; const file = input.files?.[0]; input.value = ''; void handleImage(file, (dataUrl) => update((d) => ({ ...d, finalSurprise: { ...d.finalSurprise, photoSrc: dataUrl } }))); }} /></label>
+                    <label className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-full bg-blush-soft px-4 text-xs font-medium text-plum ring-1 ring-blush"><Upload size={14} />Upload final photo<input type="file" accept="image/*" className="sr-only" onClick={preparePhotoPicker} onChange={(e: ChangeEvent<HTMLInputElement>) => { const input = e.currentTarget; const file = input.files?.[0]; input.value = ''; void handleImage(file, (dataUrl) => update((d) => ({ ...d, finalSurprise: { ...d.finalSurprise, photoSrc: dataUrl.src, photoStoragePath: dataUrl.storagePath } }))); }} /></label>
                     {draft.finalSurprise.photoSrc && <button type="button" className="inline-flex min-h-10 items-center gap-2 rounded-full px-4 text-xs font-medium text-plum-soft ring-1 ring-rose-gold/20" onClick={() => update((d) => ({ ...d, finalSurprise: { ...d.finalSurprise, photoSrc: undefined } }))}><Trash2 size={14} />Remove</button>}
                   </div>
                   <TextInput value={draft.finalSurprise.photoCaption} onChange={(e) => update((d) => ({ ...d, finalSurprise: { ...d.finalSurprise, photoCaption: e.target.value } }))} placeholder="Photo caption" />
