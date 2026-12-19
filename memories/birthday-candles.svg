@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600">
+  <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#F8DFD8"/><stop offset="1" stop-color="#FFF8F1"/></linearGradient></defs>
+  <rect width="800" height="600" fill="url(#g)"/>
+  <g stroke="#B88B76" stroke-width="6" stroke-linecap="round" opacity=".4"><path d="M110 90l-16 38M230 70l-16 38M660 100l-16 38M720 180l-16 38"/></g>
+  <ellipse cx="400" cy="430" rx="260" ry="80" fill="#EAD9D1" opacity=".6"/>
+  <path d="M240 340h320l-30 120H270Z" fill="#FFF8F1" stroke="#B88B76" stroke-width="5"/>
+  <path d="M240 340q160-60 320 0" fill="#F8DCE8" stroke="#C77D98" stroke-width="5"/>
+  <g stroke="#B88B76" stroke-width="7" stroke-linecap="round"><path d="M330 300v-70M400 300v-80M470 300v-70"/></g>
+  <g fill="#F8C66A"><ellipse cx="330" cy="220" rx="10" ry="18"/><ellipse cx="400" cy="210" rx="10" ry="18"/><ellipse cx="470" cy="220" rx="10" ry="18"/></g>
+  <text x="400" y="555" text-anchor="middle" font-family="Georgia,serif" font-size="26" fill="#954A67" opacity=".72">make a wish</text>
+</svg>

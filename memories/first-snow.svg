@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600">
+  <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#E8EEF5"/><stop offset="1" stop-color="#FFF8F1"/></linearGradient></defs>
+  <rect width="800" height="600" fill="url(#g)"/>
+  <circle cx="600" cy="120" r="58" fill="#FFF8F1" opacity=".8"/>
+  <path d="M0 430h800v170H0Z" fill="#F7FAFC"/>
+  <g fill="#E4DCE7"><rect x="80" y="280" width="140" height="150" rx="8"/><rect x="560" y="250" width="150" height="180" rx="8"/></g>
+  <g fill="#FFF8F1" opacity=".9"><rect x="100" y="300" width="34" height="34"/><rect x="165" y="300" width="34" height="34"/><rect x="590" y="275" width="38" height="38"/><rect x="655" y="275" width="38" height="38"/></g>
+  <path d="M0 480q400-45 800 0" stroke="#C6D2E8" stroke-width="4" fill="none" opacity=".7"/>
+  <g fill="#FFF8F1" opacity=".9"><circle cx="120" cy="110" r="5"/><circle cx="260" cy="170" r="4"/><circle cx="400" cy="90" r="5"/><circle cx="520" cy="200" r="4"/><circle cx="700" cy="90" r="5"/></g>
+  <text x="400" y="555" text-anchor="middle" font-family="Georgia,serif" font-size="26" fill="#7E93C3" opacity=".75">the world went quiet</text>
+</svg>

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600">
+  <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#E7E3F2"/><stop offset="1" stop-color="#FFF8F1"/></linearGradient></defs>
+  <rect width="800" height="600" fill="url(#g)"/>
+  <circle cx="640" cy="110" r="48" fill="#FFF8F1" opacity=".8"/>
+  <path d="M0 430h800v170H0Z" fill="#DED8E8" opacity=".55"/>
+  <g fill="#F8E8C8" opacity=".75"><circle cx="150" cy="250" r="55"/><circle cx="650" cy="250" r="55"/></g>
+  <g stroke="#B88B76" stroke-width="7" stroke-linecap="round"><path d="M150 300v140M650 300v140"/></g>
+  <path d="M0 500q400-70 800 0" stroke="#FFF8F1" stroke-width="6" fill="none" stroke-dasharray="18 22" opacity=".75"/>
+  <g fill="#493344" opacity=".8"><circle cx="365" cy="390" r="24"/><circle cx="440" cy="395" r="24"/><path d="M365 414v80M440 419v75" stroke="#493344" stroke-width="22" stroke-linecap="round"/></g>
+  <text x="400" y="555" text-anchor="middle" font-family="Georgia,serif" font-size="26" fill="#7E93C3" opacity=".75">a little path for us</text>
+</svg>

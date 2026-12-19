@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600">
+  <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#F8DCE8"/><stop offset="1" stop-color="#FFF8F1"/></linearGradient></defs>
+  <rect width="800" height="600" fill="url(#g)"/>
+  <circle cx="560" cy="130" r="70" fill="#FFF8F1" opacity=".55"/>
+  <path d="M0 430Q200 390 400 430T800 420V600H0Z" fill="#E8D4DF" opacity=".7"/>
+  <g stroke="#B88B76" stroke-width="6" stroke-linecap="round" opacity=".35">
+    <path d="M120 90l-18 44M220 60l-18 44M640 80l-18 44M720 140l-18 44M360 40l-18 44"/>
+  </g>
+  <path d="M290 250Q400 160 510 250Z" fill="#C77D98" opacity=".9"/>
+  <path d="M400 250v190" stroke="#7F5746" stroke-width="7" stroke-linecap="round"/>
+  <circle cx="360" cy="360" r="28" fill="#493344" opacity=".8"/>
+  <circle cx="440" cy="365" r="28" fill="#493344" opacity=".7"/>
+  <path d="M360 388v95M440 393v90" stroke="#493344" stroke-width="26" stroke-linecap="round" opacity=".8"/>
+  <text x="400" y="555" text-anchor="middle" font-family="Georgia,serif" font-size="26" fill="#954A67" opacity=".7">one umbrella</text>
+</svg>

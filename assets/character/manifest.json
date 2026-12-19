@@ -1,0 +1,245 @@
+{
+  "frameWidth": 64,
+  "frameHeight": 80,
+  "anchor": {
+    "x": 0.5,
+    "y": 0.88
+  },
+  "columns": 12,
+  "rows": 4,
+  "spritesheet": "witch-spritesheet.png",
+  "directions": {
+    "down": {
+      "idle": [
+        {
+          "file": "down/idle-0.png",
+          "sheetIndex": 0
+        },
+        {
+          "file": "down/idle-1.png",
+          "sheetIndex": 1
+        }
+      ],
+      "walk": [
+        {
+          "file": "down/walk-0.png",
+          "sheetIndex": 2
+        },
+        {
+          "file": "down/walk-1.png",
+          "sheetIndex": 3
+        },
+        {
+          "file": "down/walk-2.png",
+          "sheetIndex": 4
+        },
+        {
+          "file": "down/walk-3.png",
+          "sheetIndex": 5
+        }
+      ],
+      "run": [
+        {
+          "file": "down/run-0.png",
+          "sheetIndex": 6
+        },
+        {
+          "file": "down/run-1.png",
+          "sheetIndex": 7
+        },
+        {
+          "file": "down/run-2.png",
+          "sheetIndex": 8
+        },
+        {
+          "file": "down/run-3.png",
+          "sheetIndex": 9
+        }
+      ],
+      "interact": [
+        {
+          "file": "down/interact-0.png",
+          "sheetIndex": 10
+        },
+        {
+          "file": "down/interact-1.png",
+          "sheetIndex": 11
+        }
+      ]
+    },
+    "left": {
+      "idle": [
+        {
+          "file": "left/idle-0.png",
+          "sheetIndex": 12
+        },
+        {
+          "file": "left/idle-1.png",
+          "sheetIndex": 13
+        }
+      ],
+      "walk": [
+        {
+          "file": "left/walk-0.png",
+          "sheetIndex": 14
+        },
+        {
+          "file": "left/walk-1.png",
+          "sheetIndex": 15
+        },
+        {
+          "file": "left/walk-2.png",
+          "sheetIndex": 16
+        },
+        {
+          "file": "left/walk-3.png",
+          "sheetIndex": 17
+        }
+      ],
+      "run": [
+        {
+          "file": "left/run-0.png",
+          "sheetIndex": 18
+        },
+        {
+          "file": "left/run-1.png",
+          "sheetIndex": 19
+        },
+        {
+          "file": "left/run-2.png",
+          "sheetIndex": 20
+        },
+        {
+          "file": "left/run-3.png",
+          "sheetIndex": 21
+        }
+      ],
+      "interact": [
+        {
+          "file": "left/interact-0.png",
+          "sheetIndex": 22
+        },
+        {
+          "file": "left/interact-1.png",
+          "sheetIndex": 23
+        }
+      ]
+    },
+    "right": {
+      "idle": [
+        {
+          "file": "right/idle-0.png",
+          "sheetIndex": 24
+        },
+        {
+          "file": "right/idle-1.png",
+          "sheetIndex": 25
+        }
+      ],
+      "walk": [
+        {
+          "file": "right/walk-0.png",
+          "sheetIndex": 26
+        },
+        {
+          "file": "right/walk-1.png",
+          "sheetIndex": 27
+        },
+        {
+          "file": "right/walk-2.png",
+          "sheetIndex": 28
+        },
+        {
+          "file": "right/walk-3.png",
+          "sheetIndex": 29
+        }
+      ],
+      "run": [
+        {
+          "file": "right/run-0.png",
+          "sheetIndex": 30
+        },
+        {
+          "file": "right/run-1.png",
+          "sheetIndex": 31
+        },
+        {
+          "file": "right/run-2.png",
+          "sheetIndex": 32
+        },
+        {
+          "file": "right/run-3.png",
+          "sheetIndex": 33
+        }
+      ],
+      "interact": [
+        {
+          "file": "right/interact-0.png",
+          "sheetIndex": 34
+        },
+        {
+          "file": "right/interact-1.png",
+          "sheetIndex": 35
+        }
+      ]
+    },
+    "up": {
+      "idle": [
+        {
+          "file": "up/idle-0.png",
+          "sheetIndex": 36
+        },
+        {
+          "file": "up/idle-1.png",
+          "sheetIndex": 37
+        }
+      ],
+      "walk": [
+        {
+          "file": "up/walk-0.png",
+          "sheetIndex": 38
+        },
+        {
+          "file": "up/walk-1.png",
+          "sheetIndex": 39
+        },
+        {
+          "file": "up/walk-2.png",
+          "sheetIndex": 40
+        },
+        {
+          "file": "up/walk-3.png",
+          "sheetIndex": 41
+        }
+      ],
+      "run": [
+        {
+          "file": "up/run-0.png",
+          "sheetIndex": 42
+        },
+        {
+          "file": "up/run-1.png",
+          "sheetIndex": 43
+        },
+        {
+          "file": "up/run-2.png",
+          "sheetIndex": 44
+        },
+        {
+          "file": "up/run-3.png",
+          "sheetIndex": 45
+        }
+      ],
+      "interact": [
+        {
+          "file": "up/interact-0.png",
+          "sheetIndex": 46
+        },
+        {
+          "file": "up/interact-1.png",
+          "sheetIndex": 47
+        }
+      ]
+    }
+  }
+}
