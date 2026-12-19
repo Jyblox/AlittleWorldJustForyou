@@ -36,6 +36,7 @@ jobs:
             echo "::error::Add the SUPABASE_ACCESS_TOKEN secret in GitHub repository settings, then run this workflow again."
             exit 1
           fi
+          supabase functions deploy upload-adventure-asset --project-ref nusbiluenagtwqjbvskj
           supabase functions deploy publish-adventure --project-ref nusbiluenagtwqjbvskj
           supabase functions deploy redeem-invite --project-ref nusbiluenagtwqjbvskj
           supabase functions deploy revoke-invite --project-ref nusbiluenagtwqjbvskj
