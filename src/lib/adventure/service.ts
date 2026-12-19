@@ -13,6 +13,21 @@ import {
   setRecipientSession,
 } from './storage'
 import type { AdventureContent, PublishedAdventureRecord, RecipientSession } from './types'
+import { getAccessToken, getSupabaseConfig, isSupabaseConfigured } from '@/lib/supabase'
+
+async function callCloudFunction<T>(name: string, body: Record<string, unknown>): Promise<T> {
+  const token = await getAccessToken()
+  if (!token) throw new Error('Sign in with your email before using cloud invitations.')
+  const { url, publicKey } = getSupabaseConfig()
+  const response = await fetch(`${url}/functions/v1/${name}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', apikey: publicKey, Authorization: `Bearer ${token}` },
+    body: JSON.stringify(body),
+  })
+  const result = await response.json().catch(() => ({})) as Record<string, unknown>
+  if (!response.ok) throw new Error(typeof result.error === 'string' ? result.error : 'The cloud invitation service could not complete the request.')
+  return result as T
+}
 
 export interface PublishResult {
   code: string
@@ -73,6 +88,32 @@ export function resetDraft() {
 }
 
 export async function publishAdventure(content: AdventureContent): Promise<PublishResult> {
+  if (isSupabaseConfigured()) {
+    const result = await callCloudFunction<{
+      ok: boolean
+      adventureId: string
+      publishedAt: number
+      invitationCode: string
+    }>('publish-adventure', { adventure: content })
+    const code = formatCode(result.invitationCode)
+    const now = result.publishedAt || Date.now()
+    const adventure: AdventureContent = {
+      ...cloneAdventure(content),
+      meta: { ...content.meta, id: result.adventureId, status: 'published', updatedAt: now, publishedAt: now },
+    }
+    const hash = await hashInviteCode(code)
+    const record: PublishedAdventureRecord = {
+      adventureId: result.adventureId,
+      codeHash: hash,
+      codePrefix: codePrefix(code),
+      codeHint: code.slice(-4),
+      createdAt: now,
+      snapshot: adventure,
+    }
+    saveCreatorDraft(adventure)
+    return { code, record, adventure }
+  }
+
   const code = generateInviteCode()
   const hash = await hashInviteCode(code)
   const now = Date.now()
@@ -105,6 +146,34 @@ export async function publishAdventure(content: AdventureContent): Promise<Publi
 }
 
 export async function redeemInviteCode(input: string): Promise<RedeemResult | RedeemError> {
+  if (isSupabaseConfigured()) {
+    try {
+      const response = await callCloudFunction<{
+        ok: boolean
+        adventure: { id: string; title: string; content: AdventureContent }
+      }>('redeem-invite', { code: input })
+      const adventure: AdventureContent = {
+        ...response.adventure.content,
+        meta: { ...response.adventure.content.meta, id: response.adventure.id, status: 'published' },
+      }
+      const session: RecipientSession = {
+        adventureId: response.adventure.id,
+        codePrefix: codePrefix(input),
+        recipientName: adventure.people.recipientName,
+        creatorName: adventure.people.creatorName,
+        title: response.adventure.title,
+        redeemedAt: Date.now(),
+      }
+      setRecipientSession(session)
+      setActiveAdventure(adventure)
+      setAdventureMode('recipient')
+      return { ok: true, session, adventure }
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'The invitation could not be checked.'
+      return { ok: false, reason: 'invalid', message }
+    }
+  }
+
   if (typeof window !== 'undefined' && !checkRateLimit()) {
     return {
       ok: false,
