@@ -12,7 +12,6 @@ import {
   setActiveAdventure,
   publishAdventure,
   regenerateCodeForAdventure,
-  getLatestPublishedForDraft,
   type AdventureContent,
 } from '@/lib/adventure'
 import { compressImageFile } from '@/game/personal'
