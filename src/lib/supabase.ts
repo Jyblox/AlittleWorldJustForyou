@@ -7,6 +7,7 @@ export interface AuthSession {
 }
 
 const SESSION_KEY = 'a-little-world:supabase-session'
+const OAUTH_ROUTE_KEY = 'a-little-world:oauth-return-route'
 const projectUrl = import.meta.env.VITE_SUPABASE_URL?.replace(/\/$/, '')
 const publicKey = import.meta.env.VITE_SUPABASE_ANON_KEY
 
@@ -26,6 +27,39 @@ function readSession(): AuthSession | null {
 function saveSession(session: AuthSession | null) {
   if (session) window.localStorage.setItem(SESSION_KEY, JSON.stringify(session))
   else window.localStorage.removeItem(SESSION_KEY)
+}
+
+/** Starts Supabase-hosted Google OAuth and remembers the current hash-router route. */
+export function startGoogleSignIn() {
+  if (!isSupabaseConfigured()) throw new Error('Google sign-in is not configured yet.')
+  window.localStorage.setItem(OAUTH_ROUTE_KEY, window.location.hash || '#/')
+  const redirectTo = window.location.origin + window.location.pathname + window.location.search
+  const url = new URL(`${projectUrl}/auth/v1/authorize`)
+  url.searchParams.set('provider', 'google')
+  url.searchParams.set('redirect_to', redirectTo)
+  window.location.assign(url.toString())
+}
+
+/** Reads the access tokens returned by Supabase's OAuth implicit callback. */
+export function consumeOAuthCallback(): boolean {
+  const hash = window.location.hash
+  if (!hash || !hash.includes('access_token=')) return false
+  const params = new URLSearchParams(hash.replace(/^#/, ''))
+  const accessToken = params.get('access_token')
+  const refreshToken = params.get('refresh_token')
+  if (!accessToken || !refreshToken) return false
+  const expiresIn = Number(params.get('expires_in') || 3600)
+  const session: AuthSession = {
+    access_token: accessToken,
+    refresh_token: refreshToken,
+    expires_in: expiresIn,
+    expires_at: Math.floor(Date.now() / 1000) + expiresIn,
+  }
+  saveSession(session)
+  const route = window.localStorage.getItem(OAUTH_ROUTE_KEY) || '#/'
+  window.localStorage.removeItem(OAUTH_ROUTE_KEY)
+  window.history.replaceState(null, '', window.location.pathname + window.location.search + route)
+  return true
 }
 
 async function authRequest<T>(path: string, body: Record<string, unknown>): Promise<T> {
