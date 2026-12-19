@@ -92,11 +92,11 @@ export async function publishAdventure(content: AdventureContent): Promise<Publi
     const result = await callCloudFunction<{
       ok: boolean
       adventureId: string
-      publishedAt: number
+      publishedAt: number | string
       invitationCode: string
     }>('publish-adventure', { adventure: content })
     const code = formatCode(result.invitationCode)
-    const now = result.publishedAt || Date.now()
+    const now = typeof result.publishedAt === 'number' ? result.publishedAt : (Date.parse(result.publishedAt) || Date.now())
     const adventure: AdventureContent = {
       ...cloneAdventure(content),
       meta: { ...content.meta, id: result.adventureId, status: 'published', updatedAt: now, publishedAt: now },
@@ -154,6 +154,7 @@ export async function redeemInviteCode(input: string): Promise<RedeemResult | Re
       }>('redeem-invite', { code: input })
       const adventure: AdventureContent = {
         ...response.adventure.content,
+        finalSurprise: createDefaultAdventure().finalSurprise,
         meta: { ...response.adventure.content.meta, id: response.adventure.id, status: 'published' },
       }
       const session: RecipientSession = {
