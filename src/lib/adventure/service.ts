@@ -262,3 +262,11 @@ export function leaveRecipientSession() {
   setAdventureMode('default')
   setActiveAdventure(createDefaultAdventure())
 }
+
+
+export async function uploadAdventureImage(dataUrl: string): Promise<{ storagePath: string; signedUrl: string }> {
+  return callCloudFunction<{ ok: boolean; storagePath: string; signedUrl: string }>(
+    "upload-adventure-asset",
+    { dataUrl },
+  );
+}
