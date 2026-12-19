@@ -189,7 +189,11 @@ function normalizeCode(value: string): string {
                                                                                                                                                                                                                                                                                                                                         }, cors);
                                                                                                                                                                                                                                                                                                                                           }
 
-                                                                                                                                                                                                                                                                                                                                            const adventureId = crypto.randomUUID();
+                                                                                                                                                                                                                                                                                                                                            const service = createClient(url, serviceKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+
+  const adventureId = crypto.randomUUID();
   const assetPaths = [...collectAssetPaths(input)];
   for (const path of assetPaths) {
     const parts = path.split("/");
