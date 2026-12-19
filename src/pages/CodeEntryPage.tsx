@@ -4,18 +4,34 @@ import { ArrowLeft, KeyRound, ShieldCheck, LockKeyhole } from 'lucide-react'
 import { Container } from '@/components/ui/Container'
 import { Button } from '@/components/ui/Button'
 import { fadeUp, stagger } from '@/lib/motion'
-import { formatCode } from '@/lib/adventure'
+import { formatCode, redeemInviteCode } from '@/lib/adventure'
 
 interface Props {
   onBack: () => void
+  onRedeemed: () => void
 }
 
-export function CodeEntryPage({ onBack }: Props) {
+export function CodeEntryPage({ onBack, onRedeemed }: Props) {
   const [code, setCode] = useState('')
   const [error, setError] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
 
-  function submit() {
-    setError('Secure invitation redemption is not connected to the app yet. Your code has not been submitted.')
+  async function submit() {
+    if (busy || !code.trim()) return
+    setBusy(true)
+    setError(null)
+    try {
+      const result = await redeemInviteCode(code)
+      if (!result.ok) {
+        setError(result.message)
+        return
+      }
+      onRedeemed()
+    } catch {
+      setError('The invitation could not be checked. Please try again.')
+    } finally {
+      setBusy(false)
+    }
   }
 
   return (
@@ -57,16 +73,16 @@ export function CodeEntryPage({ onBack }: Props) {
                 fullWidth
                 className="mt-4 justify-center"
                 onClick={submit}
-                disabled
+                disabled={busy || code.replace(/[^A-Z0-9]/gi, '').length < 12}
                 icon={<LockKeyhole size={18} />}
               >
-                Invitation service not connected
+                {busy ? 'Checking invitation…' : 'Unlock my adventure'}
               </Button>
             </div>
 
             <p className="mt-6 flex items-center justify-center gap-2 text-[11px] text-plum-muted">
               <ShieldCheck size={13} aria-hidden="true" />
-              No code is submitted until secure server redemption is connected.
+              Offline invitations work on the device where they were created. Cloud invitations need Supabase.
             </p>
           </motion.div>
         </motion.div>
