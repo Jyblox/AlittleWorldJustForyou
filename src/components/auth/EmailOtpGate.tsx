@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { Chrome, ShieldCheck } from 'lucide-react'
+import { Globe, ShieldCheck } from 'lucide-react'
 import { getAccessToken, isSupabaseConfigured, startGoogleSignIn, consumeOAuthCallback } from '@/lib/supabase'
 
 interface Props { children: ReactNode }
@@ -48,7 +48,7 @@ export function EmailOtpGate({ children }: Props) {
         <p className="type-body mt-3 text-sm text-plum-soft">Sign in securely with your Google account. No separate app password or email code is needed.</p>
         {error && <p role="alert" className="mt-4 rounded-xl bg-blush-soft px-3 py-2 text-sm text-plum-soft">{error}</p>}
         <button type="button" onClick={signIn} disabled={busy} className="mt-7 flex min-h-12 w-full items-center justify-center gap-3 rounded-xl bg-white px-4 py-3 text-sm font-semibold text-slate-800 shadow-sm ring-1 ring-slate-200 transition hover:bg-slate-50 disabled:cursor-wait disabled:opacity-70">
-          <Chrome size={19} aria-hidden="true" />
+          <Globe size={19} aria-hidden="true" />
           {busy ? 'Opening Google…' : 'Continue with Google'}
         </button>
         <p className="mt-5 text-xs text-plum-muted">Your Google password is entered only on Google's sign-in page.</p>
