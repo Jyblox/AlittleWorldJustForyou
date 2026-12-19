@@ -120,13 +120,27 @@ export async function publishAdventure(content: AdventureContent): Promise<Publi
       adventureId: string
       publishedAt: number | string
       invitationCode: string
+      assets?: Array<{ from: string; storagePath: string; signedUrl: string | null }>
     }>('publish-adventure', { adventure: readyContent })
     const code = formatCode(result.invitationCode)
     const now = typeof result.publishedAt === 'number' ? result.publishedAt : (Date.parse(result.publishedAt) || Date.now())
-    const adventure: AdventureContent = {
-      ...cloneAdventure(readyContent),
-      meta: { ...readyContent.meta, id: result.adventureId, status: 'published', updatedAt: now, publishedAt: now },
+    const adventure = cloneAdventure(readyContent)
+    const uploadedAssets = new Map((result.assets ?? []).map((asset) => [asset.from, asset]))
+    for (const photo of adventure.photos) {
+      const asset = photo.storagePath ? uploadedAssets.get(photo.storagePath) : undefined
+      if (asset) { photo.storagePath = asset.storagePath; if (asset.signedUrl) photo.src = asset.signedUrl }
     }
+    for (const memory of adventure.memories) {
+      const asset = memory.storagePath ? uploadedAssets.get(memory.storagePath) : undefined
+      if (asset) { memory.storagePath = asset.storagePath; if (asset.signedUrl) memory.image = asset.signedUrl }
+    }
+    const finalPhoto = adventure.finalSurprise.photoStoragePath
+      ? uploadedAssets.get(adventure.finalSurprise.photoStoragePath) : undefined
+    if (finalPhoto) {
+      adventure.finalSurprise.photoStoragePath = finalPhoto.storagePath
+      if (finalPhoto.signedUrl) adventure.finalSurprise.photoSrc = finalPhoto.signedUrl
+    }
+    adventure.meta = { ...adventure.meta, id: result.adventureId, status: 'published', updatedAt: now, publishedAt: now }
     const hash = await hashInviteCode(code)
     const record: PublishedAdventureRecord = {
       adventureId: result.adventureId,
