@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Bell, Download, X } from 'lucide-react'
 
 const CURRENT_VERSION = '1.0.0'
-const UPDATE_MANIFEST = import.meta.env.VITE_UPDATE_MANIFEST_URL || '/app-update.json'
+const UPDATE_MANIFEST = 'https://alittle-world-just-foryou-tx3i-git-backend-supabas-509154-twam5.vercel.app/app-update.json'
 
 type UpdateInfo = { version?: string; title?: string; releaseNotes?: string; downloadUrl?: string }
 
