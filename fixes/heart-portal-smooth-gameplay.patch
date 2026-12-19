@@ -1,0 +1,205 @@
+diff --git a/scripts/verify-world.mjs b/scripts/verify-world.mjs
+index 6aefd3f..04107e4 100644
+--- a/scripts/verify-world.mjs
++++ b/scripts/verify-world.mjs
+@@ -30,6 +30,7 @@ async function main() {
+     const { buildAreaColliders, isPointBlocked, rectContains } = await server.ssrLoadModule(
+       '/src/game/collision.ts',
+     )
++    const { reconcileQuests, resolveQuests } = await server.ssrLoadModule('/src/game/quests.ts')
+     const { gameInput, setJoystick, requestInteract, consumeInteract, clearInput } =
+       await server.ssrLoadModule('/src/game/input.ts')
+     const { normalizeState } = await server.ssrLoadModule('/src/lib/storage/migrations.ts')
+@@ -75,6 +76,27 @@ async function main() {
+     assert.ok(garden.width >= 2400 && garden.height >= 1800, 'Central garden map must be larger than screen')
+ 
+     const colliders = buildAreaColliders(garden)
++
++    // 2a. A save with all heart IDs but stale quest metadata must self-repair.
++    const gardenHeartIds = garden.objects
++      .filter((object) => object.kind === 'heart' && object.quest === 'garden-hearts')
++      .map((object) => object.id)
++    const staleHeartSave = {
++      ...normalizeState(null).world,
++      hearts: gardenHeartIds,
++      quests: {},
++      completedQuests: [],
++      unlockedAreas: ['garden'],
++    }
++    const repairedHeartSave = reconcileQuests(staleHeartSave, garden.quests, garden.objects)
++    const resolvedHeartSave = resolveQuests(repairedHeartSave, garden.quests).world
++    assert.equal(repairedHeartSave.quests['garden-hearts'], 5, 'Collected heart IDs repair the quest counter')
++    assert.ok(resolvedHeartSave.completedQuests.includes('garden-hearts'), 'All hearts complete the quest')
++    assert.ok(resolvedHeartSave.unlockedAreas.includes('forest'), 'Completed heart quest unlocks the forest')
++
++    // The eastern route must visibly reach both the fifth heart and its gate.
++    assert.ok(garden.paths.some((path) => rectContains(path, 2860, 1520)), 'Fifth heart has a connected path')
++    assert.ok(garden.paths.some((path) => rectContains(path, 3040, 1160)), 'Magical gate has a connected approach path')
+     assert.ok(colliders.length > 20, 'Central garden must generate solid collision boxes')
+ 
+     // 1. Spawn point must be walkable
+diff --git a/src/game/areas/garden.ts b/src/game/areas/garden.ts
+index f782089..a23aefc 100644
+--- a/src/game/areas/garden.ts
++++ b/src/game/areas/garden.ts
+@@ -93,9 +93,11 @@ export const gardenArea: AreaConfig = {
+     { x: 1620, y: 860, w: 360, h: 220 },
+     // Path northeast across arched wooden bridge into expanded woods
+     { x: 1920, y: 560, w: 860, h: 115 },
+-    // Far-east trail down to the magical gate
++    // Far-east trail down to the magical gate and a spur to the fifth heart.
+     { x: 2660, y: 620, w: 130, h: 1080 },
+-    { x: 2660, y: 1100, w: 380, h: 120 },
++    { x: 2660, y: 1100, w: 500, h: 120 },
++    { x: 2760, y: 1200, w: 130, h: 380 },
++    { x: 2760, y: 1460, w: 250, h: 120 },
+     // South stone path through the Flower-Covered Rose Gate into Hidden Sanctuary
+     { x: 1490, y: 1150, w: 140, h: 980 },
+     { x: 1120, y: 1780, w: 920, h: 120 },
+diff --git a/src/game/quests.ts b/src/game/quests.ts
+index be68c23..ad1f761 100644
+--- a/src/game/quests.ts
++++ b/src/game/quests.ts
+@@ -1,5 +1,5 @@
+ import type { WorldAreaId, WorldState } from '@/lib/storage'
+-import type { QuestDef } from './types'
++import type { QuestDef, WorldObjectDef } from './types'
+ 
+ /** Advance a generic objective (memories, puzzle wins, found objects). */
+ export function advanceObjective(world: WorldState, questId: string): WorldState {
+@@ -53,6 +53,36 @@ export function resolveQuests(
+   }
+ }
+ 
++
++/**
++ * Repair quest progress from authoritative collected-object IDs before a gate
++ * checks its lock. This keeps older saves from leaving a completed heart quest
++ * permanently locked when heart IDs were saved but quest metadata was not.
++ */
++export function reconcileQuests(
++  world: WorldState,
++  quests: QuestDef[],
++  objects: WorldObjectDef[],
++): WorldState {
++  const repairedCounts = { ...world.quests }
++
++  quests.forEach((quest) => {
++    const collectedHearts = objects.filter(
++      (object) =>
++        object.kind === 'heart' &&
++        object.quest === quest.id &&
++        world.hearts.includes(object.id),
++    ).length
++
++    repairedCounts[quest.id] = Math.min(
++      quest.target,
++      Math.max(repairedCounts[quest.id] ?? 0, collectedHearts),
++    )
++  })
++
++  return { ...world, quests: repairedCounts }
++}
++
+ /** True when the objective is met, whatever the saved counter says. */
+ export function questProgress(world: WorldState, quest: QuestDef): number {
+   return Math.min(world.quests[quest.id] ?? 0, quest.target)
+diff --git a/src/game/scenes/WorldScene.ts b/src/game/scenes/WorldScene.ts
+index 33fd148..b81accb 100644
+--- a/src/game/scenes/WorldScene.ts
++++ b/src/game/scenes/WorldScene.ts
+@@ -28,7 +28,7 @@ import { buildAreaColliders, rectContains } from '../collision'
+ import { consumeInteract, gameInput } from '../input'
+ import { getMiniGame, openMiniGame } from '../minigames/bridge'
+ import { personalObjectsForArea } from '../personal'
+-import { advanceObjective, collectHeart, resolveQuests } from '../quests'
++import { advanceObjective, collectHeart, reconcileQuests, resolveQuests } from '../quests'
+ import { ensureAreaTextures, ensureTextures } from '../textures'
+ import type {
+   AreaConfig,
+@@ -54,6 +54,10 @@ interface Interactable {
+ const TILE = 64
+ const WALK_SPEED = 225
+ const RUN_SPEED = 350
++const MOVE_ACCELERATION = 1500
++const MOVE_DRAG = 900
++const STOP_DRAG = 1650
++const IDLE_VELOCITY = 18
+ 
+ function propOriginY(kind: PropDef['kind']): number {
+   if (kind === 'dock' || kind === 'bridge-arch' || kind === 'stepping-pads' || kind === 'pond-lotus') {
+@@ -703,6 +707,8 @@ export class WorldScene extends Phaser.Scene {
+     const body = this.player.body as Phaser.Physics.Arcade.Body
+     body.setSize(22, 16)
+     body.setOffset(21, 54)
++    body.setDrag(MOVE_DRAG, MOVE_DRAG)
++    body.setMaxVelocity(RUN_SPEED, RUN_SPEED)
+     this.physics.add.collider(this.player, this.obstacleGroup)
+     this.lastSaved = { x: spawn.x, y: spawn.y }
+     setHud({ playerX: Math.round(spawn.x), playerY: Math.round(spawn.y) })
+@@ -875,6 +881,8 @@ export class WorldScene extends Phaser.Scene {
+     if (blocked) {
+       consumeInteract()
+       this.player.setVelocity(0, 0)
++      const blockedBody = this.player.body as Phaser.Physics.Arcade.Body
++      blockedBody.setAcceleration(0, 0)
+       this.playerShadow.setPosition(this.player.x, this.player.y - 1).setDepth(this.player.y - 1)
+       if (this.interactAnimMs <= 0) {
+         this.player.anims.play(animKey('idle', currentDir), true)
+@@ -908,8 +916,11 @@ export class WorldScene extends Phaser.Scene {
+       (Boolean(this.keys?.shift?.isDown) || (usingJoystick && joystickMag > 0.85))
+     const speed = isRunning ? RUN_SPEED : WALK_SPEED
+ 
++    const body = this.player.body as Phaser.Physics.Arcade.Body
++    body.setMaxVelocity(speed, speed)
+     if (length > 0.12) {
+-      this.player.setVelocity(dx * speed, dy * speed)
++      body.setAcceleration(dx * MOVE_ACCELERATION, dy * MOVE_ACCELERATION)
++      body.setDrag(MOVE_DRAG, MOVE_DRAG)
+       const direction: CharacterDirection =
+         Math.abs(dx) > Math.abs(dy)
+           ? dx > 0 ? 'right' : 'left'
+@@ -919,9 +930,11 @@ export class WorldScene extends Phaser.Scene {
+         this.player.anims.play(animKey(isRunning ? 'run' : 'walk', direction), true)
+       }
+     } else {
+-      this.player.setVelocity(0, 0)
++      body.setAcceleration(0, 0)
++      body.setDrag(STOP_DRAG, STOP_DRAG)
+       if (this.interactAnimMs <= 0) {
+-        this.player.anims.play(animKey('idle', currentDir), true)
++        const stillMoving = body.velocity.length() > IDLE_VELOCITY
++        this.player.anims.play(animKey(stillMoving ? 'walk' : 'idle', currentDir), true)
+       }
+     }
+ 
+@@ -1232,8 +1245,13 @@ export class WorldScene extends Phaser.Scene {
+   }
+ 
+   private checkQuests(): void {
+-    const { world, completed } = resolveQuests(getState().world, this.area.quests)
+-    if (completed.length === 0) return
++    const before = getState().world
++    const repaired = reconcileQuests(before, this.area.quests, this.area.objects)
++    const { world, completed } = resolveQuests(repaired, this.area.quests)
++    if (completed.length === 0) {
++      if (world !== before) updateState((state) => ({ ...state, world }))
++      return
++    }
+ 
+     updateState((state) => ({ ...state, world }))
+     completed.forEach((quest) => {
+@@ -1244,6 +1262,13 @@ export class WorldScene extends Phaser.Scene {
+   }
+ 
+   private openGate(def: WorldObjectDef): void {
++    const current = getState()
++    // Rebuild heart progress from collected IDs before evaluating the gate.
++    const repairedWorld = reconcileQuests(current.world, this.area.quests, this.area.objects)
++    const resolvedWorld = resolveQuests(repairedWorld, this.area.quests).world
++    if (resolvedWorld !== current.world) {
++      updateState((state) => ({ ...state, world: resolvedWorld }))
++    }
+     const state = getState()
+     if (def.requires && !state.world.completedQuests.includes(def.requires)) {
+       showDialogue({

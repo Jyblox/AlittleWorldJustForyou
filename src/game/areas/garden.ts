@@ -93,9 +93,11 @@ export const gardenArea: AreaConfig = {
     { x: 1620, y: 860, w: 360, h: 220 },
     // Path northeast across arched wooden bridge into expanded woods
     { x: 1920, y: 560, w: 860, h: 115 },
-    // Far-east trail down to the magical gate
+    // Far-east trail down to the magical gate and a spur to the fifth heart.
     { x: 2660, y: 620, w: 130, h: 1080 },
-    { x: 2660, y: 1100, w: 380, h: 120 },
+    { x: 2660, y: 1100, w: 500, h: 120 },
+    { x: 2760, y: 1200, w: 130, h: 380 },
+    { x: 2760, y: 1460, w: 250, h: 120 },
     // South stone path through the Flower-Covered Rose Gate into Hidden Sanctuary
     { x: 1490, y: 1150, w: 140, h: 980 },
     { x: 1120, y: 1780, w: 920, h: 120 },

@@ -6,6 +6,7 @@ import {
   Music,
   Palette,
   RotateCcw,
+  RefreshCw,
   Sparkles,
   Volume2,
   Wand2,
@@ -86,6 +87,38 @@ export function SettingsPage({ onBack }: SettingsPageProps) {
   const settings = useSettings()
   const progress = useProgressSummary()
   const [confirmReset, setConfirmReset] = useState(false)
+  const [updateStatus, setUpdateStatus] = useState<
+    'idle' | 'checking' | 'current' | 'available' | 'error'
+  >('idle')
+  const [latestUpdateDate, setLatestUpdateDate] = useState<string | null>(null)
+
+  async function checkForUpdates() {
+    setUpdateStatus('checking')
+    try {
+      const response = await fetch(
+        'https://api.github.com/repos/Jyblox/AlittleWorldJustForyou/commits/main',
+        {
+          headers: { Accept: 'application/vnd.github+json' },
+          cache: 'no-store',
+        },
+      )
+      if (!response.ok) throw new Error('Update check failed')
+      const data = (await response.json()) as {
+        commit?: { committer?: { date?: string }; author?: { date?: string } }
+      }
+      const remoteDate =
+        data.commit?.committer?.date ?? data.commit?.author?.date
+      if (!remoteDate) throw new Error('Latest version date was unavailable')
+      setLatestUpdateDate(remoteDate)
+      setUpdateStatus(
+        new Date(remoteDate).getTime() > new Date(__APP_BUILD_TIME__).getTime()
+          ? 'available'
+          : 'current',
+      )
+    } catch {
+      setUpdateStatus('error')
+    }
+  }
 
   function updateSettings(patch: Partial<SettingsState>) {
     updateState((state) => ({
@@ -177,6 +210,48 @@ export function SettingsPage({ onBack }: SettingsPageProps) {
                   </div>
                 ))}
               </div>
+            </div>
+          </motion.section>
+
+          <motion.section variants={fadeUp} className="mt-8">
+            <div className="surface-glass rounded-[1.5rem] p-5 sm:p-6">
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <div className="flex items-start gap-3">
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-blush-soft text-dusty-rose-ink ring-1 ring-blush">
+                    <RefreshCw size={19} aria-hidden="true" />
+                  </span>
+                  <div>
+                    <p className="text-sm font-medium text-plum">App updates</p>
+                    <p className="mt-1 max-w-md text-xs leading-relaxed text-plum-soft">
+                      Check whether a newer version has been published.
+                    </p>
+                  </div>
+                </div>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={checkForUpdates}
+                  disabled={updateStatus === 'checking'}
+                >
+                  {updateStatus === 'checking' ? 'Checking…' : 'Check for updates'}
+                </Button>
+              </div>
+              {updateStatus !== 'idle' && (
+                <p className="mt-4 rounded-xl bg-cream/65 px-3 py-3 text-xs leading-relaxed text-plum-soft" role="status" aria-live="polite">
+                  {updateStatus === 'checking' && 'Checking the latest published GitHub version…'}
+                  {updateStatus === 'current' && 'You’re up to date with the latest published version.'}
+                  {updateStatus === 'available' && (
+                    <>
+                      A newer version is available on GitHub
+                      {latestUpdateDate
+                        ? ` (published ${new Date(latestUpdateDate).toLocaleString()}).`
+                        : '.'}{' '}
+                      If you installed the Android APK, you’ll need to install a newly built APK to update the app; this check cannot replace the APK automatically.
+                    </>
+                  )}
+                  {updateStatus === 'error' && 'Could not check for updates. Please check your internet connection and try again.'}
+                </p>
+              )}
             </div>
           </motion.section>
 

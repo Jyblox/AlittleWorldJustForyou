@@ -30,6 +30,7 @@ async function main() {
     const { buildAreaColliders, isPointBlocked, rectContains } = await server.ssrLoadModule(
       '/src/game/collision.ts',
     )
+    const { reconcileQuests, resolveQuests } = await server.ssrLoadModule('/src/game/quests.ts')
     const { gameInput, setJoystick, requestInteract, consumeInteract, clearInput } =
       await server.ssrLoadModule('/src/game/input.ts')
     const { normalizeState } = await server.ssrLoadModule('/src/lib/storage/migrations.ts')
@@ -75,6 +76,26 @@ async function main() {
     assert.ok(garden.width >= 2400 && garden.height >= 1800, 'Central garden map must be larger than screen')
 
     const colliders = buildAreaColliders(garden)
+
+    // Existing saves recover quest completion from collected heart IDs.
+    const gardenHeartIds = garden.objects
+      .filter((object) => object.kind === 'heart' && object.quest === 'garden-hearts')
+      .map((object) => object.id)
+    const staleHeartSave = {
+      ...normalizeState(null).world,
+      hearts: gardenHeartIds,
+      quests: {},
+      completedQuests: [],
+      unlockedAreas: ['garden'],
+    }
+    const repairedHeartSave = reconcileQuests(staleHeartSave, garden.quests, garden.objects)
+    const resolvedHeartSave = resolveQuests(repairedHeartSave, garden.quests).world
+    assert.equal(repairedHeartSave.quests['garden-hearts'], 5, 'Collected hearts repair quest progress')
+    assert.ok(resolvedHeartSave.completedQuests.includes('garden-hearts'), 'All hearts complete the quest')
+    assert.ok(resolvedHeartSave.unlockedAreas.includes('forest'), 'Completed quest unlocks forest')
+
+    assert.ok(garden.paths.some((path) => rectContains(path, 2860, 1520)), 'Fifth heart has a connected path')
+    assert.ok(garden.paths.some((path) => rectContains(path, 3040, 1160)), 'Gate has a connected approach path')
     assert.ok(colliders.length > 20, 'Central garden must generate solid collision boxes')
 
     // 1. Spawn point must be walkable
