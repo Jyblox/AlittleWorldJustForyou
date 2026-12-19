@@ -5,13 +5,28 @@ const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
 function corsHeaders(origin: string | null): Record<string, string> {
   const configured = (Deno.env.get("ALLOWED_ORIGINS") ?? "")
-    .split(",")
-    .map((value) => value.trim())
-    .filter(Boolean);
-  if (!origin || !configured.includes(origin)) return {};
+    .split(",").map((value) => value.trim()).filter(Boolean);
+  let allowed = Boolean(origin && configured.includes(origin));
+
+  // Vercel creates a distinct hostname for each deployment. Allow only this
+  // app's HTTPS deployment hostnames, not every *.vercel.app site.
+  if (origin && !allowed) {
+    try {
+      const parsed = new URL(origin);
+      const host = parsed.hostname.toLowerCase();
+      allowed = parsed.protocol === "https:" && (
+        host === "alittle-world-just-foryou.vercel.app" ||
+        (host.startsWith("alittle-world-just-foryou-") && host.endsWith(".vercel.app"))
+      );
+    } catch {
+      allowed = false;
+    }
+  }
+
+  if (!allowed || !origin) return {};
   return {
     "Access-Control-Allow-Origin": origin,
-    "Access-Control-Allow-Headers": "authorization, apikey, content-type",
+    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-retry-count, traceparent, tracestate, baggage",
     "Access-Control-Allow-Methods": "POST, OPTIONS",
     "Vary": "Origin",
   };
