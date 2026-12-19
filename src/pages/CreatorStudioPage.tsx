@@ -100,7 +100,7 @@ export function CreatorStudioPage({ onBack }: Props) {
     }
     setBusy(true)
     try {
-      const dataUrl = await compressImageFile(file, 720)
+      const dataUrl = await compressImageFile(file, 480)
       onData(dataUrl)
       setStatus('Photo added to your draft. It will save automatically on this device.')
     } catch (error) {
