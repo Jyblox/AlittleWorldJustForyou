@@ -35,8 +35,10 @@ export async function startGoogleSignIn() {
   window.localStorage.setItem(OAUTH_ROUTE_KEY, window.location.hash || '#/')
   const { Capacitor } = await import('@capacitor/core')
   const isNative = Capacitor.isNativePlatform()
+  // Native OAuth returns to a tiny hosted hand-off page first. It forwards the
+  // Supabase token fragment into the Android app and also provides a manual button.
   const redirectTo = isNative
-    ? 'com.alittleworld.madeforyou://auth/callback'
+    ? 'https://alittle-world-just-foryou-tx3i-git-backend-supabas-509154-twam5.vercel.app/auth/callback/'
     : window.location.origin + window.location.pathname + window.location.search
   const url = new URL(`${projectUrl}/auth/v1/authorize`)
   url.searchParams.set('provider', 'google')
