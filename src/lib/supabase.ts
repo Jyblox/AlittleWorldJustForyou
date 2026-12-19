@@ -30,19 +30,28 @@ function saveSession(session: AuthSession | null) {
 }
 
 /** Starts Supabase-hosted Google OAuth and remembers the current hash-router route. */
-export function startGoogleSignIn() {
+export async function startGoogleSignIn() {
   if (!isSupabaseConfigured()) throw new Error('Google sign-in is not configured yet.')
   window.localStorage.setItem(OAUTH_ROUTE_KEY, window.location.hash || '#/')
-  const redirectTo = window.location.origin + window.location.pathname + window.location.search
+  const { Capacitor } = await import('@capacitor/core')
+  const isNative = Capacitor.isNativePlatform()
+  const redirectTo = isNative
+    ? 'com.alittleworld.madeforyou://auth/callback'
+    : window.location.origin + window.location.pathname + window.location.search
   const url = new URL(`${projectUrl}/auth/v1/authorize`)
   url.searchParams.set('provider', 'google')
   url.searchParams.set('redirect_to', redirectTo)
-  window.location.assign(url.toString())
+  if (isNative) {
+    const { Browser } = await import('@capacitor/browser')
+    await Browser.open({ url: url.toString() })
+  } else {
+    window.location.assign(url.toString())
+  }
 }
 
-/** Reads the access tokens returned by Supabase's OAuth implicit callback. */
-export function consumeOAuthCallback(): boolean {
-  const hash = window.location.hash
+/** Reads an OAuth callback from either the browser URL or an Android app link. */
+export function consumeOAuthCallback(callbackUrl?: string): boolean {
+  const hash = callbackUrl ? new URL(callbackUrl).hash : window.location.hash
   if (!hash || !hash.includes('access_token=')) return false
   const params = new URLSearchParams(hash.replace(/^#/, ''))
   const accessToken = params.get('access_token')
@@ -58,7 +67,11 @@ export function consumeOAuthCallback(): boolean {
   saveSession(session)
   const route = window.localStorage.getItem(OAUTH_ROUTE_KEY) || '#/'
   window.localStorage.removeItem(OAUTH_ROUTE_KEY)
-  window.history.replaceState(null, '', window.location.pathname + window.location.search + route)
+  if (!callbackUrl) {
+    window.history.replaceState(null, '', window.location.pathname + window.location.search + route)
+  } else {
+    window.history.replaceState(null, '', window.location.pathname + window.location.search + route)
+  }
   return true
 }
 
