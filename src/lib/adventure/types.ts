@@ -27,6 +27,7 @@ export interface AdventurePhoto {
   area?: WorldAreaId
   placement?: { x: number; y: number }
   isDefault?: boolean
+  storagePath?: string
 }
 
 export interface AdventureLetter {
@@ -47,6 +48,7 @@ export interface AdventureMemory {
   caption: string
   story: string
   image?: string
+  storagePath?: string
   imageAlt: string
   area?: WorldAreaId
   isDefault?: boolean
@@ -69,6 +71,7 @@ export interface AdventureFinalSurprise {
   dedicationLines: string[]
   signature: string
   photoSrc?: string
+  photoStoragePath?: string
   photoCaption: string
   letterTitle: string
   letterParagraphs: string[]
