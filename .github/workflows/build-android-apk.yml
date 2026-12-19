@@ -135,4 +135,16 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+      - name: Publish direct APK download
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android-build-${{ github.run_number }}-${{ github.run_attempt }}
+          name: A Little World Android build ${{ github.run_number }}
+          draft: false
+          prerelease: true
+          make_latest: false
+          files: android/app/build/outputs/apk/debug/app-debug.apk
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
 # Rebuild trigger: include latest repository environment variables.
