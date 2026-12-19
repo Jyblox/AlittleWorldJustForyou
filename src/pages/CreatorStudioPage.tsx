@@ -15,6 +15,8 @@ import {
   type AdventureContent,
 } from '@/lib/adventure'
 import { compressImageFile } from '@/game/personal'
+import { EmailOtpGate } from '@/components/auth/EmailOtpGate'
+import { isSupabaseConfigured } from '@/lib/supabase'
 
 interface Props {
   onBack: () => void
@@ -131,7 +133,7 @@ export function CreatorStudioPage({ onBack }: Props) {
         : await publishAdventure(draft)
       setDraft(result.adventure)
       setPublishedCode(result.code)
-      setStatus('Invitation code generated! This offline version stores the invitation on this device only. Connect Supabase before sharing it across devices.')
+      setStatus(isSupabaseConfigured() ? 'Your cloud invitation is published. Share the code with the recipient.' : 'Invitation code generated locally. Add Supabase environment settings to enable cross-device sharing.')
     } catch (error) {
       setStatus(error instanceof Error ? error.message : 'Could not generate the invitation code. Your draft is still saved.')
     } finally {
@@ -160,6 +162,7 @@ export function CreatorStudioPage({ onBack }: Props) {
   }
 
   return (
+    <EmailOtpGate>
     <div className="relative min-h-[100svh] overflow-hidden bg-[linear-gradient(165deg,var(--color-blush-soft)_0%,var(--color-cream)_48%,color-mix(in_srgb,var(--color-blush)_55%,transparent)_100%)] pb-28">
       <Container className="relative z-10 pt-7 sm:pt-10">
         <motion.div variants={stagger} initial="hidden" animate="visible">
@@ -418,7 +421,7 @@ export function CreatorStudioPage({ onBack }: Props) {
                   <div className="rounded-2xl bg-blush-soft p-4 ring-1 ring-blush">
                     <p className="type-eyebrow text-dusty-rose-ink">invitation code</p>
                     <p className="mt-2 font-[family-name:var(--font-display)] text-3xl tracking-[0.12em] text-plum">{publishedCode}</p>
-                    <p className="mt-2 text-xs text-plum-soft">This offline invitation can only be redeemed on this same device. Cross-device sharing requires the Supabase backend.</p>
+                    <p className="mt-2 text-xs text-plum-soft">{isSupabaseConfigured() ? 'This invitation is stored securely in your cloud account. The recipient signs in with their email before redeeming it.' : 'This offline invitation can only be redeemed on this same device. Add Supabase environment settings to enable cross-device sharing.'}</p>
                     <div className="mt-3 flex flex-wrap gap-2">
                       <Button variant="secondary" size="sm" onClick={() => void copyCode()} icon={<Copy size={14} />}>Copy code</Button>
                       <Button variant="ghost" size="sm" onClick={() => void copyLink()} icon={<Copy size={14} />}>Copy link</Button>
@@ -438,5 +441,6 @@ export function CreatorStudioPage({ onBack }: Props) {
         </motion.div>
       </Container>
     </div>
+    </EmailOtpGate>
   )
 }
