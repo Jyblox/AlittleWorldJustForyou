@@ -190,15 +190,26 @@ function normalizeCode(value: string): string {
                                                                                                                                                                                                                                                                                                                                           }
 
                                                                                                                                                                                                                                                                                                                                             const adventureId = crypto.randomUUID();
-  const temporaryPaths = [...collectAssetPaths(input)];
-  for (const path of temporaryPaths) {
-    if (!path.startsWith(`${user.id}/drafts/`) || path.includes("..") || path.startsWith("/")) {
+  const assetPaths = [...collectAssetPaths(input)];
+  for (const path of assetPaths) {
+    const parts = path.split("/");
+    if (path.includes("..") || path.startsWith("/") || parts.some((part) => !part)) {
+      return reply(400, { error: "A photo path is invalid. Re-upload it and try again." }, cors);
+    }
+    const isDraftUpload = parts.length === 3 && parts[0] === user.id && parts[1] === "drafts";
+    let isOwnedPublishedAsset = false;
+    if (!isDraftUpload && parts.length === 2 && /^[0-9a-f-]{36}$/i.test(parts[0])) {
+      const { data: owned } = await service.from("adventures").select("id")
+        .eq("id", parts[0]).eq("created_by", user.id).maybeSingle();
+      isOwnedPublishedAsset = Boolean(owned?.id);
+    }
+    if (!isDraftUpload && !isOwnedPublishedAsset) {
       return reply(400, { error: "A photo does not belong to this signed-in account. Re-upload it and try again." }, cors);
     }
   }
 
   const downloaded: Array<{ path: string; blob: Blob }> = [];
-  for (const path of temporaryPaths) {
+  for (const path of assetPaths) {
     const { data: blob, error } = await service.storage.from(ASSET_BUCKET).download(path);
     if (error || !blob) return reply(400, { error: "A saved photo could not be found. Re-upload it and try again." }, cors);
     downloaded.push({ path, blob });
@@ -242,7 +253,8 @@ function normalizeCode(value: string): string {
     if (createdPaths.length) await service.storage.from(ASSET_BUCKET).remove(createdPaths);
     return reply(500, { error: "The adventure could not be published. Your draft is unchanged." }, cors);
   }
-  if (temporaryPaths.length) await service.storage.from(ASSET_BUCKET).remove(temporaryPaths);
+  const draftUploads = assetPaths.filter((path) => path.startsWith(`${user.id}/drafts/`));
+  if (draftUploads.length) await service.storage.from(ASSET_BUCKET).remove(draftUploads);
 
   await service.rpc("record_security_event", {
                                                                                                                                                                                                                                                                                                                                                                                                                             p_event_type: "adventure_published",
@@ -251,11 +263,18 @@ function normalizeCode(value: string): string {
                                                                                                                                                                                                                                                                                                                                                                                                                                       });
 
                                                                                                                                                                                                                                                                                                                                                                                                                                         // Plaintext code is returned once and is never stored or logged.
-                                                                                                                                                                                                                                                                                                                                                                                                                                          return reply(201, {
+                                                                                                                                                                                                                                                                                                                                                                                                                                          const assetResults: Array<{ from: string; storagePath: string; signedUrl: string | null }> = [];
+  for (const [from, storagePath] of permanentPaths.entries()) {
+    const { data } = await service.storage.from(ASSET_BUCKET).createSignedUrl(storagePath, 3600);
+    assetResults.push({ from, storagePath, signedUrl: data?.signedUrl ?? null });
+  }
+
+  return reply(201, {
                                                                                                                                                                                                                                                                                                                                                                                                                                               ok: true,
                                                                                                                                                                                                                                                                                                                                                                                                                                                   adventureId: publication.adventure_id,
                                                                                                                                                                                                                                                                                                                                                                                                                                                       inviteId: publication.invite_id,
                                                                                                                                                                                                                                                                                                                                                                                                                                                           publishedAt: publication.published_at,
                                                                                                                                                                                                                                                                                                                                                                                                                                                               invitationCode: code,
+    assets: assetResults,
                                                                                                                                                                                                                                                                                                                                                                                                                                                                 }, cors);
                                                                                                                                                                                                                                                                                                                                                                                                                                                                 });
