@@ -3,6 +3,7 @@ import { AnimatePresence, MotionConfig, motion } from 'framer-motion'
 import { LazyGameHost } from '@/game/LazyGameHost'
 import { AppShell } from '@/components/layout/AppShell'
 import { BottomNavigation } from '@/components/layout/BottomNavigation'
+import { AppUpdateNotice } from '@/components/layout/AppUpdateNotice'
 import { TransitionVeil } from '@/components/layout/TransitionVeil'
 import { DestinationPage } from '@/pages/DestinationPage'
 import { LittleGamesPage } from '@/pages/LittleGamesPage'
@@ -196,6 +197,7 @@ export function App() {
       reducedMotion={settings.animation === 'full' ? 'user' : 'always'}
     >
       <AppShell>
+        <AppUpdateNotice />
         <AnimatePresence mode="wait">
           {showWelcome ? (
             <motion.div
