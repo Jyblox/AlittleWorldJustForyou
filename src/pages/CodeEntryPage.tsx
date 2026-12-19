@@ -5,6 +5,7 @@ import { Container } from '@/components/ui/Container'
 import { Button } from '@/components/ui/Button'
 import { fadeUp, stagger } from '@/lib/motion'
 import { formatCode, redeemInviteCode } from '@/lib/adventure'
+import { EmailOtpGate } from '@/components/auth/EmailOtpGate'
 
 interface Props {
   onBack: () => void
@@ -35,6 +36,7 @@ export function CodeEntryPage({ onBack, onRedeemed }: Props) {
   }
 
   return (
+    <EmailOtpGate>
     <div className="relative min-h-[100svh] overflow-hidden bg-[linear-gradient(165deg,var(--color-blush-soft)_0%,var(--color-cream)_48%,color-mix(in_srgb,var(--color-blush)_70%,transparent)_100%)] pb-20">
       <Container className="relative z-10 pt-7 sm:pt-10">
         <motion.div variants={stagger} initial="hidden" animate="visible" className="mx-auto max-w-xl">
@@ -82,11 +84,12 @@ export function CodeEntryPage({ onBack, onRedeemed }: Props) {
 
             <p className="mt-6 flex items-center justify-center gap-2 text-[11px] text-plum-muted">
               <ShieldCheck size={13} aria-hidden="true" />
-              Offline invitations work on the device where they were created. Cloud invitations need Supabase.
+              Your email sign-in protects cloud invitations. Offline invitations remain available when cloud access is not configured.
             </p>
           </motion.div>
         </motion.div>
       </Container>
     </div>
+    </EmailOtpGate>
   )
 }
