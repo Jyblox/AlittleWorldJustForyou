@@ -63,6 +63,7 @@ function collectAssetPaths(value: unknown, output = new Set<string>()): Set<stri
   else if (value && typeof value === "object") {
     const record = value as Record<string, unknown>;
     if (typeof record.storagePath === "string") output.add(record.storagePath);
+    if (typeof record.photoStoragePath === "string") output.add(record.photoStoragePath);
     for (const item of Object.values(record)) collectAssetPaths(item, output);
   }
   return output;
@@ -73,9 +74,12 @@ function rewriteAssetPaths(value: unknown, paths: Map<string, string>): unknown 
   const source = value as Record<string, unknown>;
   const result: Record<string, unknown> = {};
   for (const [key, item] of Object.entries(source)) result[key] = rewriteAssetPaths(item, paths);
-  if (typeof source.storagePath === "string" && paths.has(source.storagePath)) {
-    const permanentPath = paths.get(source.storagePath)!;
-    result.storagePath = permanentPath;
+  const sourcePath = typeof source.storagePath === "string" ? source.storagePath
+    : typeof source.photoStoragePath === "string" ? source.photoStoragePath : null;
+  if (sourcePath && paths.has(sourcePath)) {
+    const permanentPath = paths.get(sourcePath)!;
+    if (typeof source.storagePath === "string") result.storagePath = permanentPath;
+    if (typeof source.photoStoragePath === "string") result.photoStoragePath = permanentPath;
     for (const key of ["src", "image", "photoSrc"]) if (typeof source[key] === "string") result[key] = permanentPath;
   }
   return result;
