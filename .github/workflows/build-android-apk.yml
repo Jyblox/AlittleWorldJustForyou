@@ -58,6 +58,16 @@ jobs:
 
       - name: Sync app into Android project
         run: npx cap sync android
+
+      - name: Set Android 8.0 minimum compatibility
+        run: |
+          if [ -f android/variables.gradle ]; then
+            sed -i 's/minSdkVersion = [0-9][0-9]*/minSdkVersion = 26/' android/variables.gradle
+          fi
+          if [ -f android/app/build.gradle ]; then
+            sed -i 's/minSdkVersion [0-9][0-9]*/minSdkVersion 26/' android/app/build.gradle
+          fi
+          grep -R "minSdkVersion" android/variables.gradle android/app/build.gradle
       - name: Create branded Android launcher icons
         run: |
           sudo apt-get update
