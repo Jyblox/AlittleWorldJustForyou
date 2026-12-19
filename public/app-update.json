@@ -1,6 +1,5 @@
 {
-  "version": "1.0.0",
+  "version": "1.0.1",
   "title": "A Little World Made for You",
-  "releaseNotes": "Your app is ready. Updates will appear here when a newer version is published.",
-  "downloadUrl": "https://github.com/Jyblox/AlittleWorldJustForyou/actions"
+  "releaseNotes": "Improved mobile Creator Studio layout and added built-in update checks."
 }
