@@ -1,5 +1,5 @@
 import type { WorldAreaId, WorldState } from '@/lib/storage'
-import type { QuestDef } from './types'
+import type { QuestDef, WorldObjectDef } from './types'
 
 /** Advance a generic objective (memories, puzzle wins, found objects). */
 export function advanceObjective(world: WorldState, questId: string): WorldState {
@@ -53,6 +53,18 @@ export function resolveQuests(
   }
 }
 
+/**
+ * Rebuild heart-objective counters from collected heart IDs. This repairs saves
+ * where heart IDs persisted but quest progress metadata did not.
+ */
+export function reconcileQuests(world: WorldState, quests: QuestDef[], objects: WorldObjectDef[]): WorldState {
+  const repairedCounts = { ...world.quests }
+  quests.forEach((quest) => {
+    const count = objects.filter((object) => object.kind === 'heart' && object.quest === quest.id && world.hearts.includes(object.id)).length
+    repairedCounts[quest.id] = Math.min(quest.target, Math.max(repairedCounts[quest.id] ?? 0, count))
+  })
+  return { ...world, quests: repairedCounts }
+}
 /** True when the objective is met, whatever the saved counter says. */
 export function questProgress(world: WorldState, quest: QuestDef): number {
   return Math.min(world.quests[quest.id] ?? 0, quest.target)
