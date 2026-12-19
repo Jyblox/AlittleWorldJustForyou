@@ -115,7 +115,13 @@ export function App() {
 
     function onPop(event: PopStateEvent) {
       depth.current = Number(event.state?.awlmyDepth ?? 0)
-      setScreen(routeFromHash(window.location.hash))
+      const next = routeFromHash(window.location.hash)
+      if (next === 'surprise' && !getState().progress.surpriseUnlocked && !shouldUnlockSurprise(getState())) {
+        window.history.replaceState({ awlmy: true, awlmyDepth: depth.current }, '', hashFor('home'))
+        setScreen('home')
+        return
+      }
+      setScreen(next)
     }
 
     window.addEventListener('popstate', onPop)
@@ -134,6 +140,10 @@ export function App() {
 
   function navigate(next: Screen) {
     if (showWelcome || next === screen) return
+    if (next === 'surprise' && !getState().progress.surpriseUnlocked && !shouldUnlockSurprise(getState())) {
+      window.alert('The Final Surprise is still locked. Complete the adventure requirements first.')
+      return
+    }
     const nextDepth = depth.current + 1
     window.history.pushState(
       { awlmy: true, awlmyDepth: nextDepth },
@@ -216,7 +226,7 @@ export function App() {
               ) : screen === 'create' ? (
                 <CreatorStudioPage onBack={() => navigate('gate')} />
               ) : screen === 'code' ? (
-                <CodeEntryPage onBack={() => navigate('gate')} />
+                <CodeEntryPage onBack={() => navigate('gate')} onRedeemed={() => navigate('recipient-welcome')} />
               ) : screen === 'recipient-welcome' ? (
                 <RecipientWelcomePage
                   adventure={getActiveOrDefault()}
