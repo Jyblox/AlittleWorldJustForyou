@@ -123,10 +123,13 @@ html[data-theme='vintage'] {
 
   html {
     scroll-behavior: smooth;
+    overflow-x: clip;
   }
 
   body {
     margin: 0;
+    width: 100%;
+    overflow-x: clip;
     min-width: 320px;
     min-height: 100vh;
     background:
@@ -151,6 +154,21 @@ html[data-theme='vintage'] {
 
   #root {
     min-height: 100vh;
+    width: 100%;
+    overflow-x: clip;
+  }
+
+  main, section, article, form, fieldset {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  img, input, textarea, select {
+    max-width: 100%;
+  }
+
+  button, a, p, h1, h2, h3, span {
+    overflow-wrap: anywhere;
   }
 
   img,
