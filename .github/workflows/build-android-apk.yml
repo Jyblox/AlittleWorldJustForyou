@@ -71,6 +71,16 @@ jobs:
         working-directory: android
         run: chmod +x gradlew && ./gradlew assembleDebug
 
+      - name: Verify APK package
+        working-directory: android
+        run: |
+          APK="app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$APK"
+          SDK_BUILD_TOOLS="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)"
+          "$SDK_BUILD_TOOLS/zipalign" -c -v 4 "$APK"
+          "$SDK_BUILD_TOOLS/apksigner" verify --verbose "$APK"
+          "$SDK_BUILD_TOOLS/aapt" dump badging "$APK" | head -n 1
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
