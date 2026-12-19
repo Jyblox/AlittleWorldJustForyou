@@ -10,6 +10,9 @@ import {
   resetDraft,
   saveDraft,
   setActiveAdventure,
+  publishAdventure,
+  regenerateCodeForAdventure,
+  getLatestPublishedForDraft,
   type AdventureContent,
 } from '@/lib/adventure'
 import { compressImageFile } from '@/game/personal'
@@ -53,7 +56,7 @@ export function CreatorStudioPage({ onBack }: Props) {
   const [useDefaults, setUseDefaults] = useState<'all' | 'selected' | 'custom'>('all')
   const [status, setStatus] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
-  const publishedCode: string | null = null
+  const [publishedCode, setPublishedCode] = useState<string | null>(null)
 
   const canPublish = draft.people.recipientName.trim().length > 0 && draft.meta.title.trim().length > 0
 
@@ -118,12 +121,23 @@ export function CreatorStudioPage({ onBack }: Props) {
   }
 
   async function handlePublish(regenerate = false) {
-    saveDraft(draft)
-    setStatus(
-      regenerate
-        ? 'Invitation rotation is waiting for the secure Supabase connection. Your draft is saved; no code was changed.'
-        : 'Secure Supabase publishing is not connected yet. Your draft is saved locally; no invitation code has been generated.',
-    )
+    if (!canPublish) {
+      setStatus('Add a recipient name and adventure title before generating an invitation code.')
+      return
+    }
+    setBusy(true)
+    try {
+      const result = regenerate
+        ? await regenerateCodeForAdventure(draft)
+        : await publishAdventure(draft)
+      setDraft(result.adventure)
+      setPublishedCode(result.code)
+      setStatus('Invitation code generated! This offline version stores the invitation on this device only. Connect Supabase before sharing it across devices.')
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : 'Could not generate the invitation code. Your draft is still saved.')
+    } finally {
+      setBusy(false)
+    }
   }
 
   async function copyCode() {
@@ -390,22 +404,22 @@ export function CreatorStudioPage({ onBack }: Props) {
             )}
 
             {step === 8 && (
-              <div className="grid gap-4">
+              <div className="grid min-w-0 gap-4">
                 <div className="rounded-2xl bg-cream/70 p-4 ring-1 ring-rose-gold/15 text-sm text-plum-soft">
-                  <p><span className="font-medium text-plum">Status:</span> Supabase publishing not connected</p>
+                  <p><span className="font-medium text-plum">Status:</span> {publishedCode ? 'Invitation generated · local device' : 'Ready to generate a local invitation'}</p>
                   <p><span className="font-medium text-plum">Last saved:</span> {new Date(draft.meta.updatedAt).toLocaleString()}</p>
                   <p><span className="font-medium text-plum">Last published:</span> {draft.meta.publishedAt ? new Date(draft.meta.publishedAt).toLocaleString() : 'Not published yet'}</p>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  <Button onClick={() => void handlePublish(false)} disabled icon={<Sparkles size={16} />}>Publish unavailable until backend setup</Button>
-                  <Button variant="secondary" onClick={() => void handlePublish(true)} disabled icon={<RefreshCw size={16} />}>Replacement code unavailable</Button>
+                  <Button onClick={() => void handlePublish(false)} disabled={busy || !canPublish} icon={<Sparkles size={16} />}>{busy ? 'Generating…' : 'Generate invitation code'}</Button>
+                  <Button variant="secondary" onClick={() => void handlePublish(true)} disabled={busy || !publishedCode} icon={<RefreshCw size={16} />}>Generate replacement code</Button>
                   <Button variant="ghost" onClick={() => { if (window.confirm('Reset the draft to the default adventure? This does not delete published records in this demo.')) { setDraft(resetDraft()); setStatus('Draft reset to defaults.'); } }}>Reset draft</Button>
                 </div>
                 {publishedCode && (
                   <div className="rounded-2xl bg-blush-soft p-4 ring-1 ring-blush">
                     <p className="type-eyebrow text-dusty-rose-ink">invitation code</p>
                     <p className="mt-2 font-[family-name:var(--font-display)] text-3xl tracking-[0.12em] text-plum">{publishedCode}</p>
-                    <p className="mt-2 text-xs text-plum-soft">Share this code with your recipient. In this local demo the code is verified on this device; the Supabase files included in the project show how to move verification server-side for real deployment.</p>
+                    <p className="mt-2 text-xs text-plum-soft">This offline invitation can only be redeemed on this same device. Cross-device sharing requires the Supabase backend.</p>
                     <div className="mt-3 flex flex-wrap gap-2">
                       <Button variant="secondary" size="sm" onClick={() => void copyCode()} icon={<Copy size={14} />}>Copy code</Button>
                       <Button variant="ghost" size="sm" onClick={() => void copyLink()} icon={<Copy size={14} />}>Copy link</Button>
@@ -416,7 +430,7 @@ export function CreatorStudioPage({ onBack }: Props) {
               </div>
             )}
 
-            <div className="mt-6 flex items-center justify-between gap-3 border-t border-rose-gold/15 pt-4">
+            <div className="mt-6 flex min-w-0 flex-wrap items-center justify-between gap-3 border-t border-rose-gold/15 pt-4">
               <Button variant="ghost" size="sm" onClick={() => setStep((s) => (s > 1 ? ((s - 1) as Step) : s))} disabled={step === 1}>Previous</Button>
               <p className="text-xs text-plum-muted">Step {step} of 8</p>
               <Button variant="secondary" size="sm" onClick={() => { if (step < 8) setStep((s) => ((s + 1) as Step)); else save(); }}>{step < 8 ? 'Next' : 'Save'}</Button>
