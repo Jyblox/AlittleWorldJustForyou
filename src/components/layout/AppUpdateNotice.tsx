@@ -19,21 +19,15 @@ function isNewerVersion(remote: string, current: string) {
 export function AppUpdateNotice() {
   const [update, setUpdate] = useState<UpdateInfo | null>(null)
   const [dismissed, setDismissed] = useState(false)
-  const [checking, setChecking] = useState(false)
-  const [checked, setChecked] = useState(false)
 
   const checkForUpdate = useCallback(async () => {
-    setChecking(true)
     try {
       const response = await fetch(`${UPDATE_MANIFEST}?check=${Date.now()}`, { cache: 'no-store' })
-      if (!response.ok) throw new Error('Update check unavailable')
+      if (!response.ok) return
       const info = (await response.json()) as UpdateInfo
       setUpdate(info.version && isNewerVersion(info.version, CURRENT_VERSION) ? info : null)
-      setChecked(true)
     } catch {
       // The app remains usable when offline or when the update service is unavailable.
-    } finally {
-      setChecking(false)
     }
   }, [])
 
