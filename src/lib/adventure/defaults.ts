@@ -1,6 +1,6 @@
 import { flowers } from '@/data/flowers'
-import { letters as baseLetters } from '@/data/letters'
-import { memories as baseMemories } from '@/data/memories'
+import { defaultLetters as baseLetters } from '@/data/letters'
+import { defaultMemories as baseMemories } from '@/data/memories'
 import { surpriseContent } from '@/data/surprise'
 import type { AdventureContent } from './types'
 
@@ -35,7 +35,7 @@ export function createDefaultAdventure(): AdventureContent {
       id: letter.id,
       title: letter.title,
       shortTitle: letter.shortTitle,
-      preview: letter.preview,
+      preview: letter.paragraphs[0] ?? '',
       body: [...letter.paragraphs],
       closing: letter.closing,
       signature: letter.signature,

@@ -15,8 +15,10 @@ export function normalizeCode(input: string): string {
 }
 
 export function formatCode(raw: string): string {
-  const clean = normalizeCode(raw).slice(0, 12)
-  return clean.match(/.{1,4}/g)?.join('-') ?? clean
+  const clean = normalizeCode(raw)
+  const payload = (clean.startsWith('LOVE') ? clean.slice(4) : clean).slice(0, 12)
+  const groups = payload.match(/.{1,4}/g) ?? []
+  return groups.length > 0 ? `LOVE-${groups.join('-')}` : 'LOVE-'
 }
 
 export function generateInviteCode(): string {

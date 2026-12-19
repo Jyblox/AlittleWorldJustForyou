@@ -123,10 +123,13 @@ html[data-theme='vintage'] {
 
   html {
     scroll-behavior: smooth;
+    overflow-x: clip;
   }
 
   body {
     margin: 0;
+    width: 100%;
+    overflow-x: clip;
     min-width: 320px;
     min-height: 100vh;
     background:
@@ -151,6 +154,21 @@ html[data-theme='vintage'] {
 
   #root {
     min-height: 100vh;
+    width: 100%;
+    overflow-x: clip;
+  }
+
+  main, section, article, form, fieldset {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  img, input, textarea, select {
+    max-width: 100%;
+  }
+
+  button, a, p, h1, h2, h3, span {
+    overflow-wrap: anywhere;
   }
 
   img,
@@ -437,3 +455,74 @@ html[data-animation='off'] *::after {
 body:has(.game-screen) {
   overflow: hidden;
 }
+
+/* ── Compact landscape phones ────────────────────────────────
+   Keep the experience comfortable on short mobile viewports
+   without forcing users to rotate their devices. */
+@media (orientation: landscape) and (max-height: 560px) {
+  html {
+    scroll-padding-top: env(safe-area-inset-top);
+    scroll-padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  body {
+    min-height: 100svh;
+  }
+
+  #root,
+  #root > * {
+    min-height: 100svh;
+  }
+
+  .type-display {
+    font-size: clamp(2.15rem, 6.5vh, 3.4rem);
+    line-height: 0.98;
+  }
+
+  .type-title {
+    font-size: clamp(1.7rem, 5.2vh, 2.5rem);
+    line-height: 1.05;
+  }
+
+  .type-heading {
+    font-size: clamp(1.2rem, 3.8vh, 1.55rem);
+  }
+
+  .type-body {
+    font-size: clamp(0.84rem, 2.5vh, 0.98rem);
+    line-height: 1.55;
+  }
+
+  button,
+  a,
+  input,
+  select,
+  textarea {
+    scroll-margin-block: 0.5rem;
+  }
+
+  .game-screen {
+    min-height: 100svh;
+    height: 100svh;
+  }
+
+  .game-screen canvas {
+    max-height: 100svh;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 420px) {
+  .type-display {
+    font-size: clamp(1.85rem, 6vh, 2.7rem);
+  }
+
+  .type-title {
+    font-size: clamp(1.5rem, 4.8vh, 2rem);
+  }
+
+  .type-body {
+    font-size: 0.82rem;
+    line-height: 1.45;
+  }
+}
+

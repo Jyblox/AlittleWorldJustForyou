@@ -1,3 +1,5 @@
+import { getRuntimeAdventureContent } from '@/lib/adventure/runtime-content'
+
 /**
  * Replace this sample content with your own memories.
  *
@@ -31,7 +33,7 @@ export interface Memory {
   tint: string
 }
 
-export const memories: Memory[] = [
+export const defaultMemories: Memory[] = [
   {
     id: 'rainy-evening',
     title: 'The Rainy Evening',
@@ -137,6 +139,42 @@ export const memories: Memory[] = [
     tint: 'from-[#e7e3f2] to-[#fff8f1]',
   },
 ]
+
+const runtimeContent = getRuntimeAdventureContent()
+const runtimeMemories = runtimeContent?.memories
+const runtimePhotos = (runtimeContent?.photos ?? []).filter((photo) => !photo.isDefault)
+
+/** Use the active creator/recipient snapshot when the world is opened. */
+const personalizedMemories: Memory[] = Array.isArray(runtimeMemories)
+  ? runtimeMemories.map((item, index) => {
+      const base = defaultMemories.find((memory) => memory.id === item.id)
+        ?? defaultMemories[index % defaultMemories.length]
+      return {
+        ...base,
+        id: item.id,
+        title: item.title,
+        date: item.date,
+        caption: item.caption,
+        story: item.story,
+        image: item.image,
+        imageAlt: item.imageAlt,
+      }
+    })
+  : defaultMemories
+
+/** Standalone creator photos are also visible in the recipient scrapbook. */
+const uploadedPhotoMemories: Memory[] = runtimePhotos.map((photo, index) => ({
+  ...defaultMemories[index % defaultMemories.length],
+  id: photo.id,
+  title: photo.title,
+  date: new Date().toISOString().slice(0, 10),
+  caption: photo.caption,
+  story: photo.caption,
+  image: photo.src,
+  imageAlt: photo.title,
+}))
+
+export const memories: Memory[] = [...personalizedMemories, ...uploadedPhotoMemories]
 
 export const memoriesById = Object.fromEntries(
   memories.map((memory) => [memory.id, memory]),

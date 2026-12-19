@@ -41,7 +41,8 @@ const recentItems: Array<{ id: DestinationId; label: string; icon: typeof Mail }
 
 export function HomeWorldPage({ onNavigate, onReplay }: HomeWorldPageProps) {
   const greeting = greetingForNow()
-  const visited = useAdventureState().progress.visited
+  const adventureState = useAdventureState()
+  const visited = adventureState.progress.visited
   const progress = useProgressSummary()
 
   return (
@@ -160,6 +161,7 @@ export function HomeWorldPage({ onNavigate, onReplay }: HomeWorldPageProps) {
                   key={destination.id}
                   destination={destination}
                   onSelect={onNavigate}
+                  locked={destination.id === 'surprise' && !adventureState.progress.surpriseUnlocked}
                 />
               ))}
             </div>

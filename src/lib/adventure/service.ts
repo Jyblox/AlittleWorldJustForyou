@@ -13,6 +13,21 @@ import {
   setRecipientSession,
 } from './storage'
 import type { AdventureContent, PublishedAdventureRecord, RecipientSession } from './types'
+import { getAccessToken, getSupabaseConfig, isSupabaseConfigured } from '@/lib/supabase'
+
+async function callCloudFunction<T>(name: string, body: Record<string, unknown>): Promise<T> {
+  const token = await getAccessToken()
+  if (!token) throw new Error('Sign in with your email before using cloud invitations.')
+  const { url, publicKey } = getSupabaseConfig()
+  const response = await fetch(`${url}/functions/v1/${name}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', apikey: publicKey, Authorization: `Bearer ${token}` },
+    body: JSON.stringify(body),
+  })
+  const result = await response.json().catch(() => ({})) as Record<string, unknown>
+  if (!response.ok) throw new Error(typeof result.error === 'string' ? result.error : 'The cloud invitation service could not complete the request.')
+  return result as T
+}
 
 export interface PublishResult {
   code: string
@@ -72,7 +87,73 @@ export function resetDraft() {
   return resetCreatorDraft()
 }
 
+async function prepareAdventureAssets(content: AdventureContent): Promise<AdventureContent> {
+  const prepared = JSON.parse(JSON.stringify(content)) as AdventureContent
+  const upload = async (dataUrl: string) => uploadAdventureImage(dataUrl)
+  for (const photo of prepared.photos) {
+    if (photo.src.startsWith('data:image/')) {
+      const saved = await upload(photo.src)
+      photo.src = saved.signedUrl
+      photo.storagePath = saved.storagePath
+    }
+  }
+  for (const memory of prepared.memories) {
+    if (memory.image?.startsWith('data:image/')) {
+      const saved = await upload(memory.image)
+      memory.image = saved.signedUrl
+      memory.storagePath = saved.storagePath
+    }
+  }
+  if (prepared.finalSurprise.photoSrc?.startsWith('data:image/')) {
+    const saved = await upload(prepared.finalSurprise.photoSrc)
+    prepared.finalSurprise.photoSrc = saved.signedUrl
+    prepared.finalSurprise.photoStoragePath = saved.storagePath
+  }
+  return prepared
+}
+
 export async function publishAdventure(content: AdventureContent): Promise<PublishResult> {
+  if (isSupabaseConfigured()) {
+    const readyContent = await prepareAdventureAssets(content)
+    const result = await callCloudFunction<{
+      ok: boolean
+      adventureId: string
+      publishedAt: number | string
+      invitationCode: string
+      assets?: Array<{ from: string; storagePath: string; signedUrl: string | null }>
+    }>('publish-adventure', { adventure: readyContent })
+    const code = formatCode(result.invitationCode)
+    const now = typeof result.publishedAt === 'number' ? result.publishedAt : (Date.parse(result.publishedAt) || Date.now())
+    const adventure = cloneAdventure(readyContent)
+    const uploadedAssets = new Map((result.assets ?? []).map((asset) => [asset.from, asset]))
+    for (const photo of adventure.photos) {
+      const asset = photo.storagePath ? uploadedAssets.get(photo.storagePath) : undefined
+      if (asset) { photo.storagePath = asset.storagePath; if (asset.signedUrl) photo.src = asset.signedUrl }
+    }
+    for (const memory of adventure.memories) {
+      const asset = memory.storagePath ? uploadedAssets.get(memory.storagePath) : undefined
+      if (asset) { memory.storagePath = asset.storagePath; if (asset.signedUrl) memory.image = asset.signedUrl }
+    }
+    const finalPhoto = adventure.finalSurprise.photoStoragePath
+      ? uploadedAssets.get(adventure.finalSurprise.photoStoragePath) : undefined
+    if (finalPhoto) {
+      adventure.finalSurprise.photoStoragePath = finalPhoto.storagePath
+      if (finalPhoto.signedUrl) adventure.finalSurprise.photoSrc = finalPhoto.signedUrl
+    }
+    adventure.meta = { ...adventure.meta, id: result.adventureId, status: 'published', updatedAt: now, publishedAt: now }
+    const hash = await hashInviteCode(code)
+    const record: PublishedAdventureRecord = {
+      adventureId: result.adventureId,
+      codeHash: hash,
+      codePrefix: codePrefix(code),
+      codeHint: code.slice(-4),
+      createdAt: now,
+      snapshot: adventure,
+    }
+    saveCreatorDraft(adventure)
+    return { code, record, adventure }
+  }
+
   const code = generateInviteCode()
   const hash = await hashInviteCode(code)
   const now = Date.now()
@@ -105,6 +186,35 @@ export async function publishAdventure(content: AdventureContent): Promise<Publi
 }
 
 export async function redeemInviteCode(input: string): Promise<RedeemResult | RedeemError> {
+  if (isSupabaseConfigured()) {
+    try {
+      const response = await callCloudFunction<{
+        ok: boolean
+        adventure: { id: string; title: string; content: AdventureContent }
+      }>('redeem-invite', { code: input })
+      const adventure: AdventureContent = {
+        ...response.adventure.content,
+        finalSurprise: createDefaultAdventure().finalSurprise,
+        meta: { ...response.adventure.content.meta, id: response.adventure.id, status: 'published' },
+      }
+      const session: RecipientSession = {
+        adventureId: response.adventure.id,
+        codePrefix: codePrefix(input),
+        recipientName: adventure.people.recipientName,
+        creatorName: adventure.people.creatorName,
+        title: response.adventure.title,
+        redeemedAt: Date.now(),
+      }
+      setRecipientSession(session)
+      setActiveAdventure(adventure)
+      setAdventureMode('recipient')
+      return { ok: true, session, adventure }
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'The invitation could not be checked.'
+      return { ok: false, reason: 'invalid', message }
+    }
+  }
+
   if (typeof window !== 'undefined' && !checkRateLimit()) {
     return {
       ok: false,
@@ -191,4 +301,12 @@ export function leaveRecipientSession() {
   setRecipientSession(null)
   setAdventureMode('default')
   setActiveAdventure(createDefaultAdventure())
+}
+
+
+export async function uploadAdventureImage(dataUrl: string): Promise<{ storagePath: string; signedUrl: string }> {
+  return callCloudFunction<{ ok: boolean; storagePath: string; signedUrl: string }>(
+    "upload-adventure-asset",
+    { dataUrl },
+  );
 }

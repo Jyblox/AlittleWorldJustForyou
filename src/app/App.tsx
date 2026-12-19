@@ -3,6 +3,7 @@ import { AnimatePresence, MotionConfig, motion } from 'framer-motion'
 import { LazyGameHost } from '@/game/LazyGameHost'
 import { AppShell } from '@/components/layout/AppShell'
 import { BottomNavigation } from '@/components/layout/BottomNavigation'
+import { AppUpdateNotice } from '@/components/layout/AppUpdateNotice'
 import { TransitionVeil } from '@/components/layout/TransitionVeil'
 import { DestinationPage } from '@/pages/DestinationPage'
 import { LittleGamesPage } from '@/pages/LittleGamesPage'
@@ -13,17 +14,22 @@ import { PromiseRoomPage } from '@/pages/PromiseRoomPage'
 import { SettingsPage } from '@/pages/SettingsPage'
 import { SurprisePage } from '@/pages/SurprisePage'
 import { WelcomePage } from '@/pages/WelcomePage'
+import { AdventureGatePage } from '@/pages/AdventureGatePage'
+import { CreatorStudioPage } from '@/pages/CreatorStudioPage'
+import { CodeEntryPage } from '@/pages/CodeEntryPage'
+import { RecipientWelcomePage } from '@/pages/RecipientWelcomePage'
 import { destinationById } from '@/data/destinations'
 import { useAdventureState } from '@/hooks/useAdventureState'
 import { setMusicEnabled, setSoundEffectsEnabled } from '@/lib/audio'
 import { pageTransition, welcomeTransition } from '@/lib/motion'
 import {
-  HOME_HASH,
   hashFor,
+  isDestination,
   routeFromHash,
   type DestinationId,
   type Screen,
 } from '@/lib/routes'
+import { getActiveOrDefault, startDefaultAdventure } from '@/lib/adventure'
 import {
   consolidateState,
   getState,
@@ -41,7 +47,12 @@ function titleFor(showWelcome: boolean, screen: Screen) {
   if (showWelcome) return `Welcome · ${APP_NAME}`
   if (screen === 'home') return `Play · ${APP_NAME}`
   if (screen === 'settings') return `Settings · ${APP_NAME}`
-  return `${destinationById[screen].title} · ${APP_NAME}`
+  if (screen === 'gate') return `Choose an adventure · ${APP_NAME}`
+  if (screen === 'create') return `Creator Studio · ${APP_NAME}`
+  if (screen === 'code') return `Enter an invitation · ${APP_NAME}`
+  if (screen === 'recipient-welcome') return `Your invitation · ${APP_NAME}`
+  if (isDestination(screen)) return `${destinationById[screen].title} · ${APP_NAME}`
+  return APP_NAME
 }
 
 export function App() {
@@ -78,16 +89,25 @@ export function App() {
   }, [settings.soundEffects])
 
   useEffect(() => {
-    if (showWelcome || screen === 'home' || screen === 'settings') return
-    if (getState().progress.visited.includes(screen)) return
+    if (showWelcome) return
+    const destinationId = isDestination(screen) ? screen : null
+    if (!destinationId) return
+    if (getState().progress.visited.includes(destinationId)) return
     updateState((state) => ({
       ...state,
       progress: {
         ...state.progress,
-        visited: [...state.progress.visited, screen],
+        visited: [...state.progress.visited, destinationId],
       },
     }))
   }, [showWelcome, screen])
+
+  useEffect(() => {
+    if (!showWelcome && screen === 'surprise' && !adventure.progress.surpriseUnlocked && !shouldUnlockSurprise(adventure)) {
+      window.history.replaceState({ awlmy: true, awlmyDepth: depth.current }, '', hashFor('home'))
+      setScreen('home')
+    }
+  }, [showWelcome, screen, adventure])
 
   useEffect(() => {
     if (adventure.progress.surpriseUnlocked) return
@@ -103,7 +123,13 @@ export function App() {
 
     function onPop(event: PopStateEvent) {
       depth.current = Number(event.state?.awlmyDepth ?? 0)
-      setScreen(routeFromHash(window.location.hash))
+      const next = routeFromHash(window.location.hash)
+      if (next === 'surprise' && !getState().progress.surpriseUnlocked && !shouldUnlockSurprise(getState())) {
+        window.history.replaceState({ awlmy: true, awlmyDepth: depth.current }, '', hashFor('home'))
+        setScreen('home')
+        return
+      }
+      setScreen(next)
     }
 
     window.addEventListener('popstate', onPop)
@@ -112,9 +138,9 @@ export function App() {
 
   useEffect(() => {
     if (!showWelcome && !window.location.hash) {
-      window.history.replaceState({ awlmy: true, awlmyDepth: 0 }, '', HOME_HASH)
+      window.history.replaceState({ awlmy: true, awlmyDepth: 0 }, '', hashFor(screen))
     }
-  }, [showWelcome])
+  }, [showWelcome, screen])
 
   useEffect(() => {
     document.title = titleFor(showWelcome, screen)
@@ -122,6 +148,10 @@ export function App() {
 
   function navigate(next: Screen) {
     if (showWelcome || next === screen) return
+    if (next === 'surprise' && !getState().progress.surpriseUnlocked && !shouldUnlockSurprise(getState())) {
+      window.alert('The Final Surprise is still locked. Complete the adventure requirements first.')
+      return
+    }
     const nextDepth = depth.current + 1
     window.history.pushState(
       { awlmy: true, awlmyDepth: nextDepth },
@@ -149,8 +179,8 @@ export function App() {
     timers.current.push(
       window.setTimeout(() => {
         depth.current = 0
-        window.history.replaceState({ awlmy: true, awlmyDepth: 0 }, '', HOME_HASH)
-        setScreen('home')
+        window.history.replaceState({ awlmy: true, awlmyDepth: 0 }, '', hashFor('gate'))
+        setScreen('gate')
         setShowWelcome(false)
         timers.current.push(
           window.setTimeout(() => {
@@ -167,6 +197,7 @@ export function App() {
       reducedMotion={settings.animation === 'full' ? 'user' : 'always'}
     >
       <AppShell>
+        <AppUpdateNotice />
         <AnimatePresence mode="wait">
           {showWelcome ? (
             <motion.div
@@ -191,7 +222,26 @@ export function App() {
               exit="exit"
               className="flex flex-1 flex-col"
             >
-              {screen === 'home' ? (
+              {screen === 'gate' ? (
+                <AdventureGatePage
+                  onCreate={() => navigate('create')}
+                  onEnterCode={() => navigate('code')}
+                  onPlayDefault={() => {
+                    startDefaultAdventure()
+                    navigate('home')
+                    window.location.reload()
+                  }}
+                />
+              ) : screen === 'create' ? (
+                <CreatorStudioPage onBack={() => navigate('gate')} />
+              ) : screen === 'code' ? (
+                <CodeEntryPage onBack={() => navigate('gate')} onRedeemed={() => navigate('recipient-welcome')} />
+              ) : screen === 'recipient-welcome' ? (
+                <RecipientWelcomePage
+                  adventure={getActiveOrDefault()}
+                  onStart={() => navigate('home')}
+                />
+              ) : screen === 'home' ? (
                 <LazyGameHost onOpenCollection={() => navigate('memories')} />
               ) : screen === 'garden' ? (
                 <LoveGardenPage onBack={goBack} />
@@ -210,18 +260,18 @@ export function App() {
                 />
               ) : screen === 'settings' ? (
                 <SettingsPage onBack={goBack} />
-              ) : (
+              ) : isDestination(screen) ? (
                 <DestinationPage
                   destination={destinationById[screen]}
                   onBack={goBack}
                   onNavigate={(id: DestinationId) => navigate(id)}
                 />
-              )}
+              ) : null}
             </motion.div>
           )}
         </AnimatePresence>
 
-        {!showWelcome && screen !== 'home' && (
+        {!showWelcome && (isDestination(screen) || screen === 'settings') && (
           <BottomNavigation
             activeId={screen}
             onNavigate={(id: Screen) => navigate(id)}

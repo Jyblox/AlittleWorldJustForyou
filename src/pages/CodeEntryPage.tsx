@@ -1,37 +1,42 @@
 import { useState } from 'react'
 import { motion } from 'framer-motion'
-import { ArrowLeft, KeyRound, LoaderCircle, ShieldCheck, Sparkles } from 'lucide-react'
+import { ArrowLeft, KeyRound, ShieldCheck, LockKeyhole } from 'lucide-react'
 import { Container } from '@/components/ui/Container'
 import { Button } from '@/components/ui/Button'
 import { fadeUp, stagger } from '@/lib/motion'
 import { formatCode, redeemInviteCode } from '@/lib/adventure'
+import { EmailOtpGate } from '@/components/auth/EmailOtpGate'
 
 interface Props {
   onBack: () => void
-  onUnlocked: (recipientName: string) => void
+  onRedeemed: () => void
 }
 
-export function CodeEntryPage({ onBack, onUnlocked }: Props) {
+export function CodeEntryPage({ onBack, onRedeemed }: Props) {
   const [code, setCode] = useState('')
-  const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
 
   async function submit() {
+    if (busy || !code.trim()) return
+    setBusy(true)
     setError(null)
-    setLoading(true)
     try {
       const result = await redeemInviteCode(code)
       if (!result.ok) {
         setError(result.message)
         return
       }
-      onUnlocked(result.session.recipientName)
+      onRedeemed()
+    } catch {
+      setError('The invitation could not be checked. Please try again.')
     } finally {
-      setLoading(false)
+      setBusy(false)
     }
   }
 
   return (
+    <EmailOtpGate>
     <div className="relative min-h-[100svh] overflow-hidden bg-[linear-gradient(165deg,var(--color-blush-soft)_0%,var(--color-cream)_48%,color-mix(in_srgb,var(--color-blush)_70%,transparent)_100%)] pb-20">
       <Container className="relative z-10 pt-7 sm:pt-10">
         <motion.div variants={stagger} initial="hidden" animate="visible" className="mx-auto max-w-xl">
@@ -70,20 +75,21 @@ export function CodeEntryPage({ onBack, onUnlocked }: Props) {
                 fullWidth
                 className="mt-4 justify-center"
                 onClick={submit}
-                disabled={loading || code.trim().length < 8}
-                icon={loading ? <LoaderCircle size={18} className="animate-spin" /> : <Sparkles size={18} />}
+                disabled={busy || code.replace(/[^A-Z0-9]/gi, '').length < 12}
+                icon={<LockKeyhole size={18} />}
               >
-                {loading ? 'Unlocking…' : 'Unlock my adventure'}
+                {busy ? 'Checking invitation…' : 'Unlock my adventure'}
               </Button>
             </div>
 
             <p className="mt-6 flex items-center justify-center gap-2 text-[11px] text-plum-muted">
               <ShieldCheck size={13} aria-hidden="true" />
-              Codes are checked securely before anything personal is shown.
+              Your email sign-in protects cloud invitations. Offline invitations remain available when cloud access is not configured.
             </p>
           </motion.div>
         </motion.div>
       </Container>
     </div>
+    </EmailOtpGate>
   )
 }
