@@ -81,10 +81,21 @@ export function CreatorStudioPage({ onBack }: Props) {
 
   async function handleImage(file: File | undefined, onData: (dataUrl: string) => void) {
     if (!file) return
+    if (!file.type.startsWith('image/')) {
+      setStatus('Please choose an image file.')
+      return
+    }
+    if (file.size > 20 * 1024 * 1024) {
+      setStatus('That image is too large to process. Choose an image under 20 MB.')
+      return
+    }
     setBusy(true)
     try {
-      onData(await compressImageFile(file, 900))
-      setStatus('Image ready. Remember to save your draft.')
+      const dataUrl = await compressImageFile(file, 720)
+      onData(dataUrl)
+      setStatus('Photo added to your draft. It will save automatically on this device.')
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : 'The photo could not be added. Please try another image.')
     } finally {
       setBusy(false)
     }
@@ -202,7 +213,7 @@ export function CreatorStudioPage({ onBack }: Props) {
                       <div className="flex flex-wrap gap-2">
                         <label className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-full bg-blush-soft px-4 text-xs font-medium text-plum ring-1 ring-blush">
                           <Upload size={14} /> {busy ? 'Loading…' : 'Upload / replace'}
-                          <input type="file" accept="image/*" className="sr-only" onChange={(e: ChangeEvent<HTMLInputElement>) => void handleImage(e.target.files?.[0], (dataUrl) => update((d) => { const photos=[...d.photos]; photos[index]={...photo,src:dataUrl,isDefault:false}; return {...d,photos}; }))} />
+                          <input type="file" accept="image/*" className="sr-only" onChange={(e: ChangeEvent<HTMLInputElement>) => { const input = e.currentTarget; const file = input.files?.[0]; input.value = ''; void handleImage(file, (dataUrl) => update((d) => { const photos=[...d.photos]; const current = photos.findIndex((item) => item.id === photo.id); if (current < 0) return d; photos[current]={...photos[current],src:dataUrl,isDefault:false}; return {...d,photos}; })); }} />
                         </label>
                         <button type="button" className="inline-flex min-h-10 items-center gap-2 rounded-full px-4 text-xs font-medium text-plum-soft ring-1 ring-rose-gold/20" onClick={() => update((d) => ({ ...d, photos: d.photos.filter((p) => p.id !== photo.id) }))}><Trash2 size={14} />Remove</button>
                       </div>
@@ -257,7 +268,7 @@ export function CreatorStudioPage({ onBack }: Props) {
                       <div className="flex flex-wrap items-center gap-2">
                         <label className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-full bg-blush-soft px-4 text-xs font-medium text-plum ring-1 ring-blush">
                           <Upload size={14} /> {memory.image ? 'Replace photo' : 'Upload photo'}
-                          <input type="file" accept="image/*" className="sr-only" onChange={(e: ChangeEvent<HTMLInputElement>) => void handleImage(e.target.files?.[0], (dataUrl) => update((d) => { const memories=[...d.memories]; memories[index]={...memory,image:dataUrl,imageAlt:memory.title,isDefault:false}; return {...d,memories}; }))} />
+                          <input type="file" accept="image/*" className="sr-only" onChange={(e: ChangeEvent<HTMLInputElement>) => { const input = e.currentTarget; const file = input.files?.[0]; input.value = ''; void handleImage(file, (dataUrl) => update((d) => { const memories=[...d.memories]; const current = memories.findIndex((item) => item.id === memory.id); if (current < 0) return d; memories[current]={...memories[current],image:dataUrl,imageAlt:memories[current].title,isDefault:false}; return {...d,memories}; })); }} />
                         </label>
                         <button type="button" className="inline-flex min-h-10 items-center gap-2 rounded-full px-4 text-xs font-medium text-plum-soft ring-1 ring-rose-gold/20" onClick={() => update((d) => ({ ...d, memories: d.memories.filter((m) => m.id !== memory.id) }))}><Trash2 size={14} />Remove</button>
                       </div>
