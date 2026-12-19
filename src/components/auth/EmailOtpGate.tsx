@@ -13,26 +13,70 @@ export function EmailOtpGate({ children }: Props) {
   useEffect(() => {
     if (!isSupabaseConfigured()) return
     let active = true
-    try {
-      consumeOAuthCallback()
-    } catch {
-      // Continue to the normal session check if the callback URL is malformed.
+    let appListener: { remove: () => Promise<void> } | undefined
+
+    const completeSignIn = async (callbackUrl?: string) => {
+      try {
+        if (callbackUrl) {
+          const accepted = consumeOAuthCallback(callbackUrl)
+          if (!accepted) return
+          const { Browser } = await import('@capacitor/browser')
+          await Browser.close().catch(() => undefined)
+        } else {
+          consumeOAuthCallback()
+        }
+        const token = await getAccessToken()
+        if (active) {
+          setSignedIn(Boolean(token))
+          setReady(true)
+          if (!token) setError('Google returned to the app, but the session could not be verified. Please try again.')
+        }
+      } catch {
+        if (active) {
+          setError('Could not finish Google sign-in. Please try again.')
+          setReady(true)
+        }
+      }
     }
-    getAccessToken().then((token) => {
-      if (active) { setSignedIn(Boolean(token)); setReady(true) }
-    }).catch(() => { if (active) setReady(true) })
-    return () => { active = false }
+
+    void (async () => {
+      try {
+        const { Capacitor } = await import('@capacitor/core')
+        if (Capacitor.isNativePlatform()) {
+          const { App } = await import('@capacitor/app')
+          appListener = await App.addListener('appUrlOpen', ({ url }) => {
+            if (url.startsWith('com.alittleworld.madeforyou://auth/callback')) void completeSignIn(url)
+          })
+          const launch = await App.getLaunchUrl()
+          if (launch?.url?.startsWith('com.alittleworld.madeforyou://auth/callback')) {
+            await completeSignIn(launch.url)
+            return
+          }
+        }
+        await completeSignIn()
+      } catch {
+        if (active) setReady(true)
+      }
+    })()
+
+    return () => {
+      active = false
+      void appListener?.remove()
+    }
   }, [])
 
   if (!isSupabaseConfigured()) return <>{children}</>
   if (!ready) return <div className="grid min-h-[60svh] place-items-center text-sm text-plum-soft">Checking your sign-in…</div>
-  if (signedIn) return <>{children}</>
+  if (signedIn) return <><div className="fixed right-3 top-3 z-50 rounded-full bg-emerald-100 px-3 py-1.5 text-xs font-semibold text-emerald-800 shadow">Signed in</div>{children}</>
 
   function signIn() {
     setBusy(true)
     setError(null)
     try {
-      startGoogleSignIn()
+      void startGoogleSignIn().catch((cause) => {
+        setError(cause instanceof Error ? cause.message : 'Google sign-in could not start. Please try again.')
+        setBusy(false)
+      })
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Google sign-in could not start. Please try again.')
       setBusy(false)
