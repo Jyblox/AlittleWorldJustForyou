@@ -102,6 +102,13 @@ export function App() {
   }, [showWelcome, screen])
 
   useEffect(() => {
+    if (!showWelcome && screen === 'surprise' && !adventure.progress.surpriseUnlocked && !shouldUnlockSurprise(adventure)) {
+      window.history.replaceState({ awlmy: true, awlmyDepth: depth.current }, '', hashFor('home'))
+      setScreen('home')
+    }
+  }, [showWelcome, screen, adventure])
+
+  useEffect(() => {
     if (adventure.progress.surpriseUnlocked) return
     if (!shouldUnlockSurprise(adventure)) return
     updateState((state) => ({
