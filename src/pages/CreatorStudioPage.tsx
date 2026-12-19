@@ -170,14 +170,14 @@ export function CreatorStudioPage({ onBack }: Props) {
 
   return (
     <EmailOtpGate>
-    <div className="relative min-h-[100svh] overflow-hidden bg-[linear-gradient(165deg,var(--color-blush-soft)_0%,var(--color-cream)_48%,color-mix(in_srgb,var(--color-blush)_55%,transparent)_100%)] pb-28">
-      <Container className="relative z-10 pt-7 sm:pt-10">
+    <div className="creator-studio relative w-full min-w-0 min-h-[100svh] overflow-x-clip bg-[linear-gradient(165deg,var(--color-blush-soft)_0%,var(--color-cream)_48%,color-mix(in_srgb,var(--color-blush)_55%,transparent)_100%)] pb-28">
+      <Container className="relative z-10 w-full min-w-0 pt-7 sm:pt-10">
         <motion.div variants={stagger} initial="hidden" animate="visible">
           <motion.div variants={fadeUp} className="flex flex-wrap items-center justify-between gap-3">
             <button type="button" onClick={onBack} className="inline-flex min-h-11 items-center gap-2 rounded-full bg-cream/80 px-4 text-sm font-medium text-plum ring-1 ring-rose-gold/20">
               <ArrowLeft size={17} aria-hidden="true" /> Back
             </button>
-            <div className="flex items-center gap-2">
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
               <Button variant="secondary" size="sm" onClick={() => save()} icon={<Save size={15} />}>Save draft</Button>
               <Button variant="ghost" size="sm" disabled icon={<Eye size={15} />}>Preview unavailable</Button>
             </div>
@@ -189,7 +189,7 @@ export function CreatorStudioPage({ onBack }: Props) {
             <p className="type-body mx-auto mt-4 max-w-2xl text-plum-soft">Use the beautiful default adventure, personalize a few moments, or make it fully yours. Your changes save automatically on this device.</p>
           </motion.header>
 
-          <motion.div variants={fadeUp} className="mt-6 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <motion.div variants={fadeUp} className="mt-6 flex w-full min-w-0 gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {steps.map((s) => (
               <button key={s.id} type="button" onClick={() => setStep(s.id)} className={cn('min-h-10 shrink-0 rounded-full px-4 text-xs font-medium ring-1 transition-colors', step === s.id ? 'bg-plum text-cream ring-plum' : 'bg-cream/80 text-plum-soft ring-rose-gold/20')}>
                 {s.id}. {s.label}
@@ -197,7 +197,7 @@ export function CreatorStudioPage({ onBack }: Props) {
             ))}
           </motion.div>
 
-          <motion.section variants={fadeUp} className="paper-surface mt-6 rounded-[1.75rem] p-5 sm:p-7">
+          <motion.section variants={fadeUp} className="paper-surface mt-6 w-full min-w-0 rounded-[1.75rem] p-4 sm:p-7">
             {status && <p className="mb-4 rounded-xl bg-blush-soft px-3 py-2 text-sm text-plum-soft ring-1 ring-blush">{status}</p>}
 
             {step === 1 && (
