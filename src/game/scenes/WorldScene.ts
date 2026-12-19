@@ -28,7 +28,7 @@ import { buildAreaColliders, rectContains } from '../collision'
 import { consumeInteract, gameInput } from '../input'
 import { getMiniGame, openMiniGame } from '../minigames/bridge'
 import { personalObjectsForArea } from '../personal'
-import { advanceObjective, collectHeart, resolveQuests } from '../quests'
+import { advanceObjective, collectHeart, reconcileQuests, resolveQuests } from '../quests'
 import { ensureAreaTextures, ensureTextures } from '../textures'
 import type {
   AreaConfig,
@@ -54,6 +54,10 @@ interface Interactable {
 const TILE = 64
 const WALK_SPEED = 225
 const RUN_SPEED = 350
+const MOVE_ACCELERATION = 1500
+const MOVE_DRAG = 900
+const STOP_DRAG = 1650
+const IDLE_VELOCITY = 18
 
 function propOriginY(kind: PropDef['kind']): number {
   if (kind === 'dock' || kind === 'bridge-arch' || kind === 'stepping-pads' || kind === 'pond-lotus') {
@@ -703,6 +707,8 @@ export class WorldScene extends Phaser.Scene {
     const body = this.player.body as Phaser.Physics.Arcade.Body
     body.setSize(22, 16)
     body.setOffset(21, 54)
+    body.setDrag(MOVE_DRAG, MOVE_DRAG)
+    body.setMaxVelocity(RUN_SPEED, RUN_SPEED)
     this.physics.add.collider(this.player, this.obstacleGroup)
     this.lastSaved = { x: spawn.x, y: spawn.y }
     setHud({ playerX: Math.round(spawn.x), playerY: Math.round(spawn.y) })
@@ -875,6 +881,8 @@ export class WorldScene extends Phaser.Scene {
     if (blocked) {
       consumeInteract()
       this.player.setVelocity(0, 0)
+      const blockedBody = this.player.body as Phaser.Physics.Arcade.Body
+      blockedBody.setAcceleration(0, 0)
       this.playerShadow.setPosition(this.player.x, this.player.y - 1).setDepth(this.player.y - 1)
       if (this.interactAnimMs <= 0) {
         this.player.anims.play(animKey('idle', currentDir), true)
@@ -908,8 +916,11 @@ export class WorldScene extends Phaser.Scene {
       (Boolean(this.keys?.shift?.isDown) || (usingJoystick && joystickMag > 0.85))
     const speed = isRunning ? RUN_SPEED : WALK_SPEED
 
+    const body = this.player.body as Phaser.Physics.Arcade.Body
+    body.setMaxVelocity(speed, speed)
     if (length > 0.12) {
-      this.player.setVelocity(dx * speed, dy * speed)
+      body.setAcceleration(dx * MOVE_ACCELERATION, dy * MOVE_ACCELERATION)
+      body.setDrag(MOVE_DRAG, MOVE_DRAG)
       const direction: CharacterDirection =
         Math.abs(dx) > Math.abs(dy)
           ? dx > 0 ? 'right' : 'left'
@@ -919,9 +930,11 @@ export class WorldScene extends Phaser.Scene {
         this.player.anims.play(animKey(isRunning ? 'run' : 'walk', direction), true)
       }
     } else {
-      this.player.setVelocity(0, 0)
+      body.setAcceleration(0, 0)
+      body.setDrag(STOP_DRAG, STOP_DRAG)
       if (this.interactAnimMs <= 0) {
-        this.player.anims.play(animKey('idle', currentDir), true)
+        const stillMoving = body.velocity.length() > IDLE_VELOCITY
+        this.player.anims.play(animKey(stillMoving ? 'walk' : 'idle', currentDir), true)
       }
     }
 
@@ -1232,8 +1245,13 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private checkQuests(): void {
-    const { world, completed } = resolveQuests(getState().world, this.area.quests)
-    if (completed.length === 0) return
+    const before = getState().world
+    const repaired = reconcileQuests(before, this.area.quests, this.area.objects)
+    const { world, completed } = resolveQuests(repaired, this.area.quests)
+    if (completed.length === 0) {
+      if (world !== before) updateState((state) => ({ ...state, world }))
+      return
+    }
 
     updateState((state) => ({ ...state, world }))
     completed.forEach((quest) => {
@@ -1244,6 +1262,12 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private openGate(def: WorldObjectDef): void {
+    const current = getState()
+    const repairedWorld = reconcileQuests(current.world, this.area.quests, this.area.objects)
+    const resolvedWorld = resolveQuests(repairedWorld, this.area.quests).world
+    if (resolvedWorld !== current.world) {
+      updateState((state) => ({ ...state, world: resolvedWorld }))
+    }
     const state = getState()
     if (def.requires && !state.world.completedQuests.includes(def.requires)) {
       showDialogue({
