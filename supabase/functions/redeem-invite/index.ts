@@ -80,16 +80,18 @@ function corsHeaders(origin: string | null): Record<string, string> {
                                                                                                                                                                             }
 
                                                                                                                                                                             
-async function signPrivateAssets(value: unknown, service: ReturnType<typeof createClient>): Promise<unknown> {
-  if (Array.isArray(value)) return await Promise.all(value.map((item) => signPrivateAssets(item, service)));
+async function signPrivateAssets(
+  value: unknown,
+  signPath: (path: string) => Promise<string>,
+): Promise<unknown> {
+  if (Array.isArray(value)) return await Promise.all(value.map((item) => signPrivateAssets(item, signPath)));
   if (!value || typeof value !== "object") return value;
   const source = value as Record<string, unknown>;
   const result: Record<string, unknown> = {};
-  for (const [key, item] of Object.entries(source)) result[key] = await signPrivateAssets(item, service);
+  for (const [key, item] of Object.entries(source)) result[key] = await signPrivateAssets(item, signPath);
   if (typeof source.storagePath === "string") {
-    const { data, error } = await service.storage.from("adventure-private-assets").createSignedUrl(source.storagePath, 3600);
-    if (error || !data?.signedUrl) throw new Error("Private photo unavailable");
-    for (const key of ["src", "image", "photoSrc"]) if (typeof source[key] === "string") result[key] = data.signedUrl;
+    const signedUrl = await signPath(source.storagePath);
+    for (const key of ["src", "image", "photoSrc"]) if (typeof source[key] === "string") result[key] = signedUrl;
   }
   return result;
 }
@@ -202,7 +204,11 @@ Deno.serve(async (request: Request) => {
                                                                                                                                                                                                                                                                                                                                                                                                                                                         delete recipientContent.finalSurprise;
   let hydratedContent: Record<string, unknown>;
   try {
-    hydratedContent = await signPrivateAssets(recipientContent, service) as Record<string, unknown>;
+    hydratedContent = await signPrivateAssets(recipientContent, async (path) => {
+      const { data, error } = await service.storage.from("adventure-private-assets").createSignedUrl(path, 3600);
+      if (error || !data?.signedUrl) throw new Error("Private photo unavailable");
+      return data.signedUrl;
+    }) as Record<string, unknown>;
   } catch {
     return reply(500, { error: "A private adventure photo could not be loaded." }, cors);
   }
